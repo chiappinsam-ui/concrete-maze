@@ -3,7 +3,10 @@ Unreal/ConcreteMaze/Binaries/
 Unreal/ConcreteMaze/Intermediate/
 Unreal/ConcreteMaze/Saved/
 Unreal/ConcreteMaze/DerivedDataCache/
-Unreal/ConcreteMaze/Build/
+Unreal/ConcreteMaze/Build/*
+!Unreal/ConcreteMaze/Build/Windows/
+Unreal/ConcreteMaze/Build/Windows/*
+!Unreal/ConcreteMaze/Build/Windows/Application.ico
 .vs/
 *.sln
 
