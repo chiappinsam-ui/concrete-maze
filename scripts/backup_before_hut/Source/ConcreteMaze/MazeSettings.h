@@ -1,0 +1,41 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/GameUserSettings.h"
+#include "MazeSettings.generated.h"
+
+/** Everything on the settings screen. Saved to GameUserSettings.ini automatically. */
+UCLASS(config = GameUserSettings, configdonotcheckdefaults)
+class CONCRETEMAZE_API UMazeSettings : public UGameUserSettings
+{
+	GENERATED_BODY()
+public:
+	UMazeSettings();
+	static UMazeSettings* Get();
+	virtual void SetToDefaults() override;
+	virtual void ApplyNonResolutionSettings() override;
+	void ApplyExtras();
+	/** 0-4 when every detail row matches, -1 when mixed. */
+	int32 GetPreset() const;
+
+	UPROPERTY(config) float MouseSensitivity;
+	UPROPERTY(config) float FieldOfView;
+	UPROPERTY(config) float Brightness;
+	UPROPERTY(config) float RenderScale;
+	UPROPERTY(config) float VolMaster;
+	UPROPERTY(config) float VolEffects;
+	UPROPERTY(config) float VolAmbience;
+	UPROPERTY(config) bool bInvertY;
+	UPROPERTY(config) bool bToggleCrouch;
+	UPROPERTY(config) bool bHeadBob;
+	UPROPERTY(config) bool bMotionBlur;
+	UPROPERTY(config) bool bVolumetricFog;
+	UPROPERTY(config) bool bRayTracing;
+	UPROPERTY(config) bool bShowFPS;
+	UPROPERTY(config) FString PlayerName;
+	UPROPERTY(config) FString LastAddress;
+	UPROPERTY(config) bool bFemale;
+	UPROPERTY(config) bool bThirdPerson;
+	UPROPERTY(config) bool bFirstRunDone;
+private:
+	void SetExtraDefaults();
+};

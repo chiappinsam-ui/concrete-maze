@@ -1,0 +1,31 @@
+# Unreal rebuilds these
+Unreal/ConcreteMaze/Binaries/
+Unreal/ConcreteMaze/Intermediate/
+Unreal/ConcreteMaze/Saved/
+Unreal/ConcreteMaze/DerivedDataCache/
+Unreal/ConcreteMaze/Build/
+.vs/
+*.sln
+
+# test copy, finished installers, downloaded programs, the GitHub login tool
+/_hut_test/
+/installer/build/
+/installer/output/
+/installer/output_test/
+/installer/inno/
+/installer/*.exe
+/installer/*.lnk
+/installer/*.reg
+/tools/
+
+# made again by the scripts, or old copies
+/export/gltf/
+/characters/backup_before_*/
+*.blend1
+*.log
+__pycache__/
+*.pyc
+/scripts/net_*.ini
+/scripts/net_*.json
+/scripts/*.flag
+/scripts/_cyc.bat

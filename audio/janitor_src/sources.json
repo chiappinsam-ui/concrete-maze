@@ -1,0 +1,290 @@
+{
+ "80-cc0-creature-sfx": {
+  "lic": [
+   "CC0"
+  ],
+  "f": [
+   "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+   "https://opengameart.org/sites/default/files/audio_preview/creatures_sfx_prev_0.ogg.mp3",
+   "https://opengameart.org/sites/default/files/creatures_sfx_prev_0.ogg",
+   "https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/creatures_sfx_prev_0.ogg",
+   "https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/creatures_sfx_prev_0.ogg"
+  ],
+  "got": [
+   "alien_01.ogg",
+   "alien_02.ogg",
+   "alien_03.ogg",
+   "alien_04.ogg",
+   "alien_05.ogg",
+   "alien_06.ogg",
+   "barking_01.ogg",
+   "barking_02.ogg",
+   "breath.ogg",
+   "bug_01.ogg",
+   "bug_02.ogg",
+   "bug_03.ogg",
+   "bug_04.ogg",
+   "burble_01.ogg",
+   "burble_02.ogg",
+   "burp_01.ogg",
+   "burp_02.ogg",
+   "cough_01.ogg",
+   "cough_02.ogg",
+   "cough_03.ogg",
+   "cute_01.ogg",
+   "cute_02.ogg",
+   "cute_03.ogg",
+   "cute_04.ogg",
+   "cute_05.ogg",
+   "cute_06.ogg",
+   "cute_07.ogg",
+   "cute_08.ogg",
+   "cute_09.ogg",
+   "cute_10.ogg",
+   "eat_01.ogg",
+   "eat_02.ogg",
+   "eat_03.ogg",
+   "eat_04.ogg",
+   "grunt_01.ogg",
+   "grunt_02.ogg",
+   "grunt_03.ogg",
+   "grunt_04.ogg",
+   "grunt_05.ogg",
+   "howl.ogg",
+   "hurt_01.ogg",
+   "hurt_02.ogg",
+   "hurt_03.ogg",
+   "hurt_04.ogg",
+   "hurt_05.ogg",
+   "misc_01.ogg",
+   "misc_02.ogg",
+   "misc_03.ogg",
+   "misc_04.ogg",
+   "misc_05.ogg",
+   "misc_06.ogg",
+   "misc_07.ogg",
+   "misc_08.ogg",
+   "misc_09.ogg",
+   "monster_01.ogg",
+   "monster_02.ogg",
+   "monster_03.ogg",
+   "monster_04.ogg",
+   "monster_05.ogg",
+   "monster_06.ogg",
+   "monster_07.ogg",
+   "nose.ogg",
+   "ooh.ogg",
+   "roar_01.ogg",
+   "roar_02.ogg",
+   "roar_03.ogg",
+   "scream_01.ogg",
+   "scream_02.ogg",
+   "snore.ogg",
+   "spit_01.ogg",
+   "spit_02.ogg",
+   "spit_03.ogg",
+   "troll_01.ogg",
+   "troll_02.ogg",
+   "troll_03.ogg",
+   "weird_01.ogg",
+   "weird_02.ogg",
+   "weird_03.ogg",
+   "weird_04.ogg",
+   "weird_05.ogg"
+  ]
+ },
+ "80-cc0-creture-sfx-2": {
+  "lic": [
+   "CC0"
+  ],
+  "f": [
+   "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+   "https://opengameart.org/sites/default/files/audio_preview/crea2_prev.ogg.mp3",
+   "https://opengameart.org/sites/default/files/crea2_prev.ogg",
+   "https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/crea2_prev.ogg",
+   "https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/crea2_prev.ogg"
+  ],
+  "got": [
+   "alien_07.ogg",
+   "alien_08.ogg",
+   "alien_09.ogg",
+   "alien_10.ogg",
+   "alien_11.ogg",
+   "alien_12.ogg",
+   "attack_01.ogg",
+   "attack_02.ogg",
+   "attack_03.ogg",
+   "attack_04.ogg",
+   "attack_05.ogg",
+   "breath_02.ogg",
+   "bug_05.ogg",
+   "bug_06.ogg",
+   "bug_07.ogg",
+   "bug_08.ogg",
+   "bug_09.ogg",
+   "bug_10.ogg",
+   "bug_11.ogg",
+   "bug_12.ogg",
+   "bug_13.ogg",
+   "die_01.ogg",
+   "die_02.ogg",
+   "die_03.ogg",
+   "die_04.ogg",
+   "grunt_06.ogg",
+   "grunt_07.ogg",
+   "grunt_08.ogg",
+   "grunt_09.ogg",
+   "human_01.ogg",
+   "human_02.ogg",
+   "human_03.ogg",
+   "human_04.ogg",
+   "human_05.ogg",
+   "human_06.ogg",
+   "human_07.ogg",
+   "human_08.ogg",
+   "misc_10.ogg",
+   "misc_11.ogg",
+   "misc_12.ogg",
+   "misc_13.ogg",
+   "misc_14.ogg",
+   "misc_15.ogg",
+   "misc_16.ogg",
+   "misc_17.ogg",
+   "misc_18.ogg",
+   "misc_19.ogg",
+   "misc_20.ogg",
+   "misc_21.ogg",
+   "misc_22.ogg",
+   "monster_08.ogg",
+   "monster_09.ogg",
+   "monster_10.ogg",
+   "monster_11.ogg",
+   "monster_12.ogg",
+   "monster_13.ogg",
+   "monster_14.ogg",
+   "monster_15.ogg",
+   "monster_16.ogg",
+   "monster_17.ogg",
+   "monster_18.ogg",
+   "monster_19.ogg",
+   "monster_20.ogg",
+   "roar_04.ogg",
+   "roar_05.ogg",
+   "roar_06.ogg",
+   "slime_01.ogg",
+   "slime_02.ogg",
+   "slime_03.ogg",
+   "slime_04.ogg",
+   "slime_05.ogg",
+   "slime_06.ogg",
+   "slime_07.ogg",
+   "slime_08.ogg",
+   "snore_02.ogg",
+   "stomp_01.ogg",
+   "weird_06.ogg",
+   "weird_07.ogg",
+   "weird_08.ogg",
+   "weird_09.ogg"
+  ]
+ },
+ "monster-sound-effects-2": {
+  "lic": [
+   "CC0"
+  ],
+  "f": [
+   "https://opengameart.org/sites/default/files/audio_preview/monster2.mp3.ogg",
+   "https://opengameart.org/sites/default/files/monster2.mp3",
+   "https://opengameart.org/sites/default/files/monster_sfx_pack_2.zip",
+   "https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/monster2.mp3",
+   "https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/monster2.mp3"
+  ],
+  "got": [
+   "monster-1.wav",
+   "monster-10.wav",
+   "monster-11.wav",
+   "monster-12.wav",
+   "monster-13.wav",
+   "monster-14.wav",
+   "monster-15.wav",
+   "monster-16.wav",
+   "monster-17.wav",
+   "monster-2.wav",
+   "monster-3.wav",
+   "monster-4.wav",
+   "monster-5.wav",
+   "monster-6.wav",
+   "monster-7.wav",
+   "monster-8.wav",
+   "monster-9.wav"
+  ]
+ },
+ "monster-snarls": {
+  "lic": [
+   "CC0"
+  ],
+  "f": [
+   "https://opengameart.org/sites/default/files/audio_preview/monster-snarl-5_0.ogg.mp3",
+   "https://opengameart.org/sites/default/files/audio_preview/monster-snarl-attack_0.ogg.mp3",
+   "https://opengameart.org/sites/default/files/audio_preview/monster-snarls-2.ogg.mp3",
+   "https://opengameart.org/sites/default/files/audio_preview/monster-snarls.ogg.mp3",
+   "https://opengameart.org/sites/default/files/audio_preview/monsters-snarls-3.ogg.mp3",
+   "https://opengameart.org/sites/default/files/monster-snarl-5.ogg",
+   "https://opengameart.org/sites/default/files/monster-snarl-5_0.ogg",
+   "https://opengameart.org/sites/default/files/monster-snarl-attack.ogg"
+  ],
+  "got": [
+   "monster-snarl-5.ogg",
+   "monster-snarl-5_0.ogg",
+   "monster-snarl-attack.ogg",
+   "monster-snarl-attack_0.ogg",
+   "monster-snarls-2.ogg",
+   "monster-snarls-2_0.ogg"
+  ]
+ },
+ "monster-or-beast-sounds": {
+  "lic": [
+   "CC0"
+  ],
+  "f": [
+   "https://opengameart.org/sites/default/files/audio_preview/montageAudio-20120416%40023706.mp3.ogg",
+   "https://opengameart.org/sites/default/files/monsters_or_beasts.7z",
+   "https://opengameart.org/sites/default/files/montageAudio-20120416%40023706.mp3",
+   "https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/montageAudio-20120416%40023706.mp3",
+   "https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/montageAudio-20120416%40023706.mp3"
+  ],
+  "got": [
+   "monsters_or_beasts.7z",
+   "montageAudio-20120416@023706.mp3"
+  ]
+ },
+ "big-monster-moan": {
+  "lic": [
+   "CC-BY-SA 3.0",
+   "GPL 3.0",
+   "GPL 2.0"
+  ],
+  "f": [
+   "https://opengameart.org/sites/default/files/audio_preview/montage-sfx-20121113%40132007.ogg.mp3",
+   "https://opengameart.org/sites/default/files/montage-sfx-20121113%40132007.ogg",
+   "https://opengameart.org/sites/default/files/qubodup-BigMonster.7z",
+   "https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/montage-sfx-20121113%40132007.ogg",
+   "https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/montage-sfx-20121113%40132007.ogg"
+  ]
+ },
+ "horror-scream1": {
+  "lic": [
+   "CC0"
+  ],
+  "f": [
+   "https://opengameart.org/sites/default/files/audio_preview/scream_horror1.mp3.ogg",
+   "https://opengameart.org/sites/default/files/scream_horror1.mp3",
+   "https://opengameart.org/sites/default/files/scream_horror1_0.mp3",
+   "https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/scream_horror1.mp3",
+   "https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/scream_horror1.mp3"
+  ],
+  "got": [
+   "scream_horror1.mp3",
+   "scream_horror1_0.mp3"
+  ]
+ }
+}

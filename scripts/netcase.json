@@ -1,0 +1,1 @@
+[{"id": "jan", "limit": 330, "players": [{"name": "Sam2", "role": "host", "args": ["-NetWant=2", "-NetRuns=1", "-NetDelay=1.6", "-Janitor"]}, {"name": "Kai3", "role": "join", "wait": 12, "args": ["-NetFemale", "-NetLag=60", "-NetDelay=6"]}]}]

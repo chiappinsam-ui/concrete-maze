@@ -1,0 +1,101 @@
+{
+ "8-wet-squish-slurp-impacts": {
+  "lic": [
+   "CC0"
+  ],
+  "got": [
+   "im.mp3"
+  ]
+ },
+ "heartbeat-sounds": {
+  "lic": [
+   "CC0"
+  ],
+  "got": [
+   "heartbeat_fast_0.wav",
+   "heartbeat_fast_reverb.wav",
+   "heartbeat_slow_0.wav",
+   "heartbeat_slow_reverb.wav"
+  ]
+ },
+ "heartbeat-single-sound": {
+  "lic": [
+   "CC0"
+  ],
+  "got": [
+   "heartbeat.mp3_.flac",
+   "heartbeat.mp3_.flac_.mp3"
+  ]
+ },
+ "guttural-vocals": {
+  "lic": [
+   "CC-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0",
+   "GPL 2.0"
+  ]
+ },
+ "large-monster": {
+  "lic": [
+   "CC-BY-SA 3.0"
+  ]
+ },
+ "ghost-monster-voice-moaning-growling": {
+  "lic": [
+   "CC0"
+  ],
+  "got": [
+   "qubodup-GhostMoan01.mp3",
+   "qubodup-GhostMoan01.wav",
+   "qubodup-GhostMoan02.mp3",
+   "qubodup-GhostMoan02.wav",
+   "qubodup-GhostMoan03.mp3",
+   "qubodup-GhostMoan03.wav",
+   "qubodup-GhostMoan04.mp3",
+   "qubodup-GhostMoan04.wav",
+   "qubodup-GhostMoan05.mp3",
+   "qubodup-GhostMoan05.wav"
+  ]
+ },
+ "goblin-breathing": {
+  "lic": [
+   "CC-BY 3.0"
+  ]
+ },
+ "scary-monster": {
+  "lic": [
+   "CC-BY 3.0"
+  ]
+ },
+ "zombies-sound-pack": {
+  "lic": [
+   "CC0"
+  ],
+  "got": [
+   "zombie-1.wav",
+   "zombie-10.wav",
+   "zombie-11.wav",
+   "zombie-12.wav",
+   "zombie-13.wav",
+   "zombie-14.wav",
+   "zombie-15.wav",
+   "zombie-16.wav",
+   "zombie-17.wav",
+   "zombie-18.wav",
+   "zombie-19.wav",
+   "zombie-2.wav",
+   "zombie-20.wav",
+   "zombie-21.wav",
+   "zombie-22.wav",
+   "zombie-23.wav",
+   "zombie-24.wav",
+   "zombie-3.wav",
+   "zombie-4.wav",
+   "zombie-5.wav",
+   "zombie-6.wav",
+   "zombie-7.wav",
+   "zombie-8.wav",
+   "zombie-9.wav"
+  ]
+ }
+}

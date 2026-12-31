@@ -1,0 +1,7 @@
+start Perf
+Perf code 0 in 141 s
+start SelfTest
+SelfTest code 0 in 125 s
+start Hut
+Hut code 0 in 71 s
+ALL DONE

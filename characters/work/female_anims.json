@@ -1,0 +1,302 @@
+{
+ "Walk_F": {
+  "kind": "Walk",
+  "theta": 0,
+  "stride": 89.3,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.020515895711402703,
+  "frames": 37,
+  "loop": true
+ },
+ "Walk_R45": {
+  "kind": "Walk",
+  "theta": 45,
+  "stride": 77.93396559920743,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.0325536590685734,
+  "frames": 32,
+  "loop": true
+ },
+ "Walk_R90": {
+  "kind": "Walk",
+  "theta": 90,
+  "stride": 73.226,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.02371527187352898,
+  "frames": 30,
+  "loop": true
+ },
+ "Walk_R135": {
+  "kind": "Walk",
+  "theta": 135,
+  "stride": 56.50196559920742,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.017718035336164027,
+  "frames": 24,
+  "loop": true
+ },
+ "Walk_B": {
+  "kind": "Walk",
+  "theta": 180,
+  "stride": 67.868,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.016608169777724623,
+  "frames": 28,
+  "loop": true
+ },
+ "Walk_L45": {
+  "kind": "Walk",
+  "theta": -45,
+  "stride": 77.93396559920743,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.03721142803827101,
+  "frames": 32,
+  "loop": true
+ },
+ "Walk_L90": {
+  "kind": "Walk",
+  "theta": -90,
+  "stride": 73.226,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.02675337850260063,
+  "frames": 30,
+  "loop": true
+ },
+ "Walk_L135": {
+  "kind": "Walk",
+  "theta": -135,
+  "stride": 56.50196559920742,
+  "speed": 150.0,
+  "duty": 0.56,
+  "drop": 0.017866665296141525,
+  "frames": 24,
+  "loop": true
+ },
+ "Jog_F": {
+  "kind": "Jog",
+  "theta": 0,
+  "stride": 304.0,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.0687381868063861,
+  "frames": 39,
+  "loop": true
+ },
+ "Jog_R45": {
+  "kind": "Jog",
+  "theta": 45,
+  "stride": 265.3071169334721,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.06584481876787206,
+  "frames": 34,
+  "loop": true
+ },
+ "Jog_R90": {
+  "kind": "Jog",
+  "theta": 90,
+  "stride": 249.28000000000003,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.07934564283350293,
+  "frames": 32,
+  "loop": true
+ },
+ "Jog_R135": {
+  "kind": "Jog",
+  "theta": 135,
+  "stride": 192.34711693347214,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.055,
+  "frames": 25,
+  "loop": true
+ },
+ "Jog_B": {
+  "kind": "Jog",
+  "theta": 180,
+  "stride": 231.04,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.055,
+  "frames": 30,
+  "loop": true
+ },
+ "Jog_L45": {
+  "kind": "Jog",
+  "theta": -45,
+  "stride": 265.3071169334721,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.06195666358358292,
+  "frames": 34,
+  "loop": true
+ },
+ "Jog_L90": {
+  "kind": "Jog",
+  "theta": -90,
+  "stride": 249.28000000000003,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.09643848064531739,
+  "frames": 32,
+  "loop": true
+ },
+ "Jog_L135": {
+  "kind": "Jog",
+  "theta": -135,
+  "stride": 192.34711693347214,
+  "speed": 480.0,
+  "duty": 0.215,
+  "drop": 0.055,
+  "frames": 25,
+  "loop": true
+ },
+ "Crouch_F": {
+  "kind": "Crouch",
+  "theta": 0,
+  "stride": 136.79999999999998,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 37,
+  "loop": true
+ },
+ "Crouch_R45": {
+  "kind": "Crouch",
+  "theta": 45,
+  "stride": 119.38820262006244,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 32,
+  "loop": true
+ },
+ "Crouch_R90": {
+  "kind": "Crouch",
+  "theta": 90,
+  "stride": 112.17600000000002,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 30,
+  "loop": true
+ },
+ "Crouch_R135": {
+  "kind": "Crouch",
+  "theta": 135,
+  "stride": 86.55620262006245,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 24,
+  "loop": true
+ },
+ "Crouch_B": {
+  "kind": "Crouch",
+  "theta": 180,
+  "stride": 103.96799999999999,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 28,
+  "loop": true
+ },
+ "Crouch_L45": {
+  "kind": "Crouch",
+  "theta": -45,
+  "stride": 119.38820262006244,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 32,
+  "loop": true
+ },
+ "Crouch_L90": {
+  "kind": "Crouch",
+  "theta": -90,
+  "stride": 112.17600000000002,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 30,
+  "loop": true
+ },
+ "Crouch_L135": {
+  "kind": "Crouch",
+  "theta": -135,
+  "stride": 86.55620262006245,
+  "speed": 229.99999999999997,
+  "duty": 0.43,
+  "drop": 0.3,
+  "frames": 24,
+  "loop": true
+ },
+ "Sprint_F": {
+  "kind": "Sprint",
+  "theta": 0,
+  "stride": 370.49999999999994,
+  "speed": 760.0,
+  "duty": 0.168,
+  "drop": 0.06,
+  "frames": 30,
+  "loop": true
+ },
+ "Sprint_R45": {
+  "kind": "Sprint",
+  "theta": 45,
+  "stride": 323.3430487626691,
+  "speed": 760.0,
+  "duty": 0.168,
+  "drop": 0.06,
+  "frames": 27,
+  "loop": true
+ },
+ "Sprint_L45": {
+  "kind": "Sprint",
+  "theta": -45,
+  "stride": 323.3430487626691,
+  "speed": 760.0,
+  "duty": 0.168,
+  "drop": 0.06,
+  "frames": 27,
+  "loop": true
+ },
+ "Idle": {
+  "kind": "Idle",
+  "frames": 241,
+  "loop": true
+ },
+ "CrouchIdle": {
+  "kind": "CrouchIdle",
+  "frames": 241,
+  "loop": true
+ },
+ "Turn": {
+  "kind": "Turn",
+  "frames": 37,
+  "loop": true
+ },
+ "JumpUp": {
+  "kind": "JumpUp",
+  "frames": 23,
+  "loop": false
+ },
+ "Fall": {
+  "kind": "Fall",
+  "frames": 61,
+  "loop": true
+ },
+ "Land": {
+  "kind": "Land",
+  "frames": 31,
+  "loop": false
+ }
+}
