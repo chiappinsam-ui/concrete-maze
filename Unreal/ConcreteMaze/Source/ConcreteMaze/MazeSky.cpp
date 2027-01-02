@@ -46,8 +46,10 @@ void AMazeSky::Tick(float Dt)
 	const FVector Noon(FMath::Cos(Az) * FMath::Cos(Top), FMath::Sin(Az) * FMath::Cos(Top), FMath::Sin(Top)), West(-FMath::Sin(Az), FMath::Cos(Az), 0.f); const FVector ToSun = (Noon * FMath::Cos(A) + West * FMath::Sin(A)).GetSafeNormal();
 	const float El = FMath::RadiansToDegrees(FMath::Asin(ToSun.Z)); Night = 1.f - FMath::SmoothStep(-9.f, 7.f, El);
 	const float SunK = FMath::SmoothStep(-1.5f, 7.f, El), MoonK = 1.f - FMath::SmoothStep(-5.f, 5.f, El);
-	Sun->SetWorldRotation((-ToSun).Rotation()); Sun->SetIntensity(SunPower * SunK); if (Sun->IsVisible() != (SunK > .001f)) { Sun->SetVisibility(SunK > .001f); }
-	const FVector ToMoon = (-ToSun + FVector(0.f, 0.f, .95f)).GetSafeNormal(); Moon->SetWorldRotation((-ToMoon).Rotation()); Moon->SetIntensity(.24f * MoonK); if (Moon->IsVisible() != (MoonK > .001f)) { Moon->SetVisibility(MoonK > .001f); }
+	// A sun that creeps every frame means every shadow in the maze is drawn again every frame. Small steps nobody can see cost a fiftieth of that.
+	auto Turn = [](UDirectionalLightComponent* L, const FVector& D) { if ((L->GetForwardVector() | D.GetSafeNormal()) < FMath::Cos(FMath::DegreesToRadians(.06))) { L->SetWorldRotation(D.Rotation()); } };
+	Turn(Sun, -ToSun); Sun->SetIntensity(SunPower * SunK); if (Sun->IsVisible() != (SunK > .001f)) { Sun->SetVisibility(SunK > .001f); }
+	const FVector ToMoon = (-ToSun + FVector(0.f, 0.f, .95f)).GetSafeNormal(); Turn(Moon, -ToMoon); Moon->SetIntensity(.24f * MoonK); if (Moon->IsVisible() != (MoonK > .001f)) { Moon->SetVisibility(MoonK > .001f); }
 	const int32 First = SunK > .02f ? 1 : 0; if (Sun->ForwardShadingPriority != First) { Sun->SetForwardShadingPriority(First); Moon->SetForwardShadingPriority(1 - First); }	// whichever lights the fog
 	if (Sky) { Sky->SetIntensity(FMath::Lerp(SkyPower, 2.2f, Night)); }
 	if (Look) { Look->Settings.AutoExposureMinBrightness = FMath::Lerp(MinEV, -1.9f, 1.f - FMath::SmoothStep(-16.f, -6.f, El)); }	// let the night actually be dark

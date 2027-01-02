@@ -23,13 +23,14 @@ public:
 };
 
 /** The twig hut in the yard, and in it a clay table to map the maze on with little stones. One map, shared by everybody in the game.
- *  The table lies the same way round as the maze: 31 by 31 cells, 6 cm for every 12 m. */
+ *  The table lies the same way round as the maze: 61 by 61 cells, 3 cm for every 12 m: the square part. Past that you are on your own. */
 UCLASS(config = Game)
 class CONCRETEMAZE_API AMazeTable : public AActor
 {
 	GENERATED_BODY()
 public:
-	static constexpr int32 N = 31; static constexpr int32 Lines = N * (N + 1); static constexpr int32 Total = 2 * Lines + N * N; static constexpr float Cell = 6.f; static constexpr float Half = N * Cell * .5f;
+	static constexpr int32 N = 123; static constexpr int32 Yd = 21;	// the starting field is 43 squares wide
+	 static constexpr int32 Lines = N * (N + 1); static constexpr int32 Total = 2 * Lines + N * N; static constexpr float Cell = 1.5122f; static constexpr float World = 1200.f / Cell; static constexpr float Small = Cell / 6.f; static constexpr float Half = N * Cell * .5f;
 	AMazeTable();
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -51,7 +52,7 @@ public:
 	static FVector2D Spot(int32 Slot, float& Yaw);
 	/** The yard is built already. */
 	static bool Locked(int32 Slot);
-	static uint16 Pack(int32 Slot, EMazePiece P) { return uint16(Slot | (int32(P) << 12)); }
+	static uint32 Pack(int32 Slot, EMazePiece P) { return uint32(Slot | (int32(P) << 16)); }
 	/** What this machine shows, its own latest moves included. */
 	EMazePiece Shown(int32 Slot) const;
 	EMazePiece Kept(int32 Slot) const { return EMazePiece((Slots[Slot >> 1] >> ((Slot & 1) * 4)) & 15); }
@@ -59,7 +60,7 @@ public:
 	/** Show a move at once, before the host has answered. */
 	void Predict(int32 Slot, EMazePiece P);
 	/** Host only: make moves count. */
-	void Apply(const TArray<uint16>& Moves);
+	void Apply(const TArray<uint32>& Moves);
 	bool Near(const APawn* P, float Reach) const;
 	void Save(); void Load(); FString SlotName() const; int32 LayoutId() const;
 	FVector Middle() const; static UStaticMesh* Mesh(const TCHAR* Name); static const TCHAR* PieceMesh(EMazePiece P, int32 Slot);
@@ -95,14 +96,14 @@ public:
 	/** This player is bent over the map, so the keys belong to the table. */
 	static bool Busy(const APlayerController* PC);
 	static AMazeHand* Of(const APlayerController* PC);
-	UFUNCTION(Server, Reliable, WithValidation) void ServerMoves(const TArray<uint16>& Moves);
+	UFUNCTION(Server, Reliable, WithValidation) void ServerMoves(const TArray<uint32>& Moves);
 	bool bOn = false; float Prompt = 0.f, SweepA = 0.f, OnFor = 0.f; EMazePiece Piece = EMazePiece::Wall; FVector2D Cur = FVector2D::ZeroVector; bool bOver = false; float View = 1.f;
 	class AMazePlayerController* PC() const;
 	void Enter(); void Leave(bool bBlend = true);
 private:
 	void Work(float Dt); void Stroke(const FVector2D& From, const FVector2D& To); void Rub(const FVector2D& From, const FVector2D& To); bool Do(int32 Slot, EMazePiece P); void Undo(); void Sweep(); void Flush(bool bNow); void Ghost(float Dt); void Shoot(float Dt, bool bCut);
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Held; UPROPERTY() TObjectPtr<ACameraActor> Cam; TSharedPtr<SMazeMapHud> Hud; TWeakObjectPtr<UWorld> HudWorld;
-	TArray<TArray<TPair<int32, EMazePiece>>> Past; TArray<uint16> Out; float SendIn = 0.f, LastTap = 0.f, Zoom = 1.f; FVector2D CamAt = FVector2D::ZeroVector, CamNow = FVector2D::ZeroVector; FRotator Was = FRotator::ZeroRotator; int32 Run = 0;
+	TArray<TArray<TPair<int32, EMazePiece>>> Past; TArray<uint32> Out; float SendIn = 0.f, LastTap = 0.f, Zoom = 1.f; FVector2D CamAt = FVector2D::ZeroVector, CamNow = FVector2D::ZeroVector; FRotator Was = FRotator::ZeroRotator; int32 Run = 0;
 	bool bDown = false, bRub = false, bLift = false, bSwept = false; int32 First = -1, Last = -1; FVector2D Prev = FVector2D::ZeroVector;
 	friend class UMazeTableTest;
 };

@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.9",
 	"Category": "",
-	"Description": "Concrete maze that shifts",
+	"Description": "TRIALS",
 	"Modules": [
 		{
 			"Name": "ConcreteMaze",

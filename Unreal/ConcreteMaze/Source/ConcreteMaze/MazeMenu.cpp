@@ -4,6 +4,7 @@
 #include "MazeNet.h"
 #include "MazeSettings.h"
 #include "MazeUpdate.h"
+#include "MazeVitals.h"
 #include "MazeVoice.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -139,7 +140,7 @@ void SMazeMenu::Home()
 	const bool bDead = PC->Me() && PC->Me()->bDead;
 	if (Scr == EMazeScreen::Won)
 	{
-		V->AddSlot().AutoHeight()[ Label(bDead ? TEXT("HE GOT YOU") : TEXT("YOU GOT OUT"), Font(EFace::Stencil, 112), Ink) ];
+		V->AddSlot().AutoHeight()[ SNew(STextBlock).Font(Font(EFace::Stencil, 112)).ColorAndOpacity(Ink).Text_Lambda([P = PC, bDead]() { return bDead ? AMazePack::Title(P.Get()) : FText::FromString(TEXT("YOU GOT OUT")); }) ];
 		V->AddSlot().AutoHeight().Padding(4, 0, 0, bNet ? 8 : 30)[ Label(FString(bDead ? TEXT("You lasted ") : TEXT("")) + FString::Printf(TEXT("%d:%02d"), int32(PC->WonTime) / 60, int32(PC->WonTime) % 60), Font(EFace::Bold, bDead ? 40 : 54), Oxide) ];
 		if (bNet) { V->AddSlot().AutoHeight().Padding(4, 0, 0, 24)[ Board(PC, 26) ]; }
 	}
@@ -185,7 +186,7 @@ TSharedRef<SWidget> SMazeMenu::Board(TWeakObjectPtr<AMazePlayerController> P, in
 	auto Col = [P](bool bNames)
 	{
 		FString T; const AMazeGameState* G = P.IsValid() ? P->GetWorld()->GetGameState<AMazeGameState>() : nullptr; if (!G) { return FText::GetEmpty(); } int32 I = 0;
-		for (const AMazePlayerState* M : G->Ranking()) { if (I++) { T += TEXT("\n"); } T += bNames ? (M->bNamed ? M->GetPlayerName() : FString(TEXT("Connecting..."))) + (M == P->Me() ? TEXT("  (you)") : TEXT("")) : M->bOut ? FString(M->bDead ? TEXT("taken  ") : TEXT("")) + FString::Printf(TEXT("%d:%02d"), int32(M->OutTime) / 60, int32(M->OutTime) % 60) : G->bRunning ? FString(TEXT("inside")) : FString(TEXT("ready")); }
+		for (const AMazePlayerState* M : G->Ranking()) { if (I++) { T += TEXT("\n"); } T += bNames ? (M->bNamed ? M->GetPlayerName() : FString(TEXT("Connecting..."))) + (M == P->Me() ? TEXT("  (you)") : TEXT("")) : M->bOut ? FString(M->bDead ? TEXT("died  ") : TEXT("")) + FString::Printf(TEXT("%d:%02d"), int32(M->OutTime) / 60, int32(M->OutTime) % 60) : G->bRunning ? FString(TEXT("inside")) : FString(TEXT("ready")); }
 		return FText::FromString(T);
 	};
 	return SNew(SHorizontalBox)
@@ -418,11 +419,11 @@ void SMazeHUD::Construct(const FArguments& Args)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(30, 0, 0, 130)[ AtTable ]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(30, 0, 0, 276)[ AtTable ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(30, 0, 0, 24)[ OnMap ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[ SNew(STextBlock).Font(Font(EFace::Bold, 19, 20)).ColorAndOpacity(Ink).ShadowOffset(FVector2D(1, 1))
 			.Text_Lambda([]() { const UMazeSettings* S = UMazeSettings::Get(); return S && S->bShowFPS ? FText::FromString(FString::Printf(TEXT("%.0f FPS   %.1f MS"), GAverageFPS, GAverageMS)) : FText::GetEmpty(); }) ]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 74)[ Keys ]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 220)[ Keys ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 40, 40)[ SNew(STextBlock).Font(Font(EFace::Bold, 22, 10)).ColorAndOpacity(Ink).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .7f))
 			.Text_Lambda([P]() { return P.IsValid() && P->GetNetMode() != NM_Standalone && P->MsgLeft > 0.f ? FText::FromString(P->Msg) : FText::GetEmpty(); }) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 40)[ SNew(STextBlock).Justification(ETextJustify::Center).Font(Font(EFace::Bold, 24, 10)).ColorAndOpacity(Ink).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .7f))

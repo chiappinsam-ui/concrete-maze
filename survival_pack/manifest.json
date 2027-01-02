@@ -1,0 +1,2787 @@
+{
+ "Axe": {
+  "category": "Tools",
+  "size_m": [
+   0.196,
+   0.052,
+   0.826
+  ],
+  "tris": 2832,
+  "parts": {
+   "Head": {
+    "tris": 400,
+    "offset": [
+     0.0,
+     0.0,
+     0.72
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Wedge": {
+    "tris": 64,
+    "offset": [
+     0.0,
+     0.0,
+     0.755
+    ]
+   },
+   "Grip": {
+    "tris": 1920,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Hatchet": {
+  "category": "Tools",
+  "size_m": [
+   0.143,
+   0.032,
+   0.417
+  ],
+  "tris": 2864,
+  "parts": {
+   "Head": {
+    "tris": 400,
+    "offset": [
+     0.0,
+     0.0,
+     0.33
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Binding": {
+    "tris": 2016,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Knife": {
+  "category": "Tools",
+  "size_m": [
+   0.048,
+   0.026,
+   0.275
+  ],
+  "tris": 1064,
+  "parts": {
+   "Blade": {
+    "tris": 252,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Guard": {
+    "tris": 64,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Rivets": {
+    "tris": 300,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "KnifeSheath": {
+  "category": "Tools",
+  "size_m": [
+   0.052,
+   0.053,
+   0.23
+  ],
+  "tris": 1320,
+  "parts": {
+   "Body": {
+    "tris": 1320,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Machete": {
+  "category": "Tools",
+  "size_m": [
+   0.062,
+   0.041,
+   0.575
+  ],
+  "tris": 2080,
+  "parts": {
+   "Blade": {
+    "tris": 160,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 384,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Wrap": {
+    "tris": 1536,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Hammer": {
+  "category": "Tools",
+  "size_m": [
+   0.16,
+   0.035,
+   0.335
+  ],
+  "tris": 1136,
+  "parts": {
+   "Head": {
+    "tris": 688,
+    "offset": [
+     0.0,
+     0.0,
+     0.285
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Mallet": {
+  "category": "Tools",
+  "size_m": [
+   0.152,
+   0.082,
+   0.37
+  ],
+  "tris": 704,
+  "parts": {
+   "Head": {
+    "tris": 256,
+    "offset": [
+     0.0,
+     0.0,
+     0.3
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Pickaxe": {
+  "category": "Tools",
+  "size_m": [
+   0.573,
+   0.064,
+   0.89
+  ],
+  "tris": 952,
+  "parts": {
+   "Head": {
+    "tris": 504,
+    "offset": [
+     0.0,
+     0.0,
+     0.82
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Hoe": {
+  "category": "Tools",
+  "size_m": [
+   0.154,
+   0.174,
+   1.409
+  ],
+  "tris": 792,
+  "parts": {
+   "Head": {
+    "tris": 344,
+    "offset": [
+     0.0,
+     0.0,
+     1.36
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Shovel": {
+  "category": "Tools",
+  "size_m": [
+   0.043,
+   0.237,
+   1.233
+  ],
+  "tris": 1008,
+  "parts": {
+   "Head": {
+    "tris": 608,
+    "offset": [
+     0.0,
+     0.0,
+     0.32
+    ]
+   },
+   "Shaft": {
+    "tris": 72,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 328,
+    "offset": [
+     0.0,
+     0.0,
+     1.12
+    ]
+   }
+  }
+ },
+ "Rake": {
+  "category": "Tools",
+  "size_m": [
+   0.033,
+   0.4,
+   1.491
+  ],
+  "tris": 1340,
+  "parts": {
+   "Head": {
+    "tris": 892,
+    "offset": [
+     0.0,
+     0.0,
+     0.06
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Pitchfork": {
+  "category": "Tools",
+  "size_m": [
+   0.053,
+   0.2,
+   1.58
+  ],
+  "tris": 1180,
+  "parts": {
+   "Head": {
+    "tris": 732,
+    "offset": [
+     0.0,
+     0.0,
+     1.18
+    ]
+   },
+   "Shaft": {
+    "tris": 448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Sickle": {
+  "category": "Tools",
+  "size_m": [
+   0.274,
+   0.034,
+   0.359
+  ],
+  "tris": 680,
+  "parts": {
+   "Blade": {
+    "tris": 280,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 288,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Ferrule": {
+    "tris": 112,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "HandSaw": {
+  "category": "Tools",
+  "size_m": [
+   0.534,
+   0.028,
+   0.151
+  ],
+  "tris": 2758,
+  "parts": {
+   "Blade": {
+    "tris": 1582,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 816,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Bolts": {
+    "tris": 360,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Spear": {
+  "category": "Tools",
+  "size_m": [
+   0.053,
+   0.039,
+   1.97
+  ],
+  "tris": 4288,
+  "parts": {
+   "Head": {
+    "tris": 224,
+    "offset": [
+     0.0,
+     0.0,
+     1.75
+    ]
+   },
+   "Shaft": {
+    "tris": 480,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Binding": {
+    "tris": 3584,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "BowAndArrow": {
+  "category": "Tools",
+  "size_m": [
+   0.22,
+   0.141,
+   1.368
+  ],
+  "tris": 2538,
+  "parts": {
+   "Bow": {
+    "tris": 820,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Grip": {
+    "tris": 1536,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "String": {
+    "tris": 30,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Arrow": {
+    "tris": 152,
+    "offset": [
+     0.03,
+     0.1,
+     -0.36
+    ]
+   }
+  }
+ },
+ "Whetstone": {
+  "category": "Tools",
+  "size_m": [
+   0.162,
+   0.05,
+   0.028
+  ],
+  "tris": 128,
+  "parts": {
+   "Body": {
+    "tris": 128,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Nails": {
+  "category": "Tools",
+  "size_m": [
+   0.129,
+   0.181,
+   0.026
+  ],
+  "tris": 952,
+  "parts": {
+   "Body": {
+    "tris": 952,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "BandageRoll": {
+  "category": "Medical",
+  "size_m": [
+   0.177,
+   0.07,
+   0.054
+  ],
+  "tris": 1656,
+  "parts": {
+   "Body": {
+    "tris": 1656,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "BandageFolded": {
+  "category": "Medical",
+  "size_m": [
+   0.102,
+   0.079,
+   0.042
+  ],
+  "tris": 704,
+  "parts": {
+   "Body": {
+    "tris": 704,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "MedKit": {
+  "category": "Medical",
+  "size_m": [
+   0.344,
+   0.354,
+   0.314
+  ],
+  "tris": 5568,
+  "parts": {
+   "Case": {
+    "tris": 384,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Lid": {
+    "tris": 320,
+    "offset": [
+     0.0,
+     0.11,
+     0.1
+    ]
+   },
+   "Handle": {
+    "tris": 272,
+    "offset": [
+     0.0,
+     -0.11,
+     0.05
+    ]
+   },
+   "Contents": {
+    "tris": 4592,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "MedicineBottle": {
+  "category": "Medical",
+  "size_m": [
+   0.059,
+   0.06,
+   0.125
+  ],
+  "tris": 680,
+  "parts": {
+   "Bottle": {
+    "tris": 308,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Label": {
+    "tris": 260,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cork": {
+    "tris": 112,
+    "offset": [
+     0.0,
+     0.0,
+     0.108
+    ]
+   }
+  }
+ },
+ "Syringe": {
+  "category": "Medical",
+  "size_m": [
+   0.025,
+   0.025,
+   0.162
+  ],
+  "tris": 1144,
+  "parts": {
+   "Barrel": {
+    "tris": 972,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Needle": {
+    "tris": 36,
+    "offset": [
+     0.0,
+     0.0,
+     -0.008
+    ]
+   },
+   "Plunger": {
+    "tris": 136,
+    "offset": [
+     0.0,
+     0.0,
+     0.078
+    ]
+   }
+  }
+ },
+ "Splint": {
+  "category": "Medical",
+  "size_m": [
+   0.379,
+   0.116,
+   0.056
+  ],
+  "tris": 544,
+  "parts": {
+   "Body": {
+    "tris": 544,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Stretcher": {
+  "category": "Medical",
+  "size_m": [
+   2.24,
+   0.6,
+   0.156
+  ],
+  "tris": 1916,
+  "parts": {
+   "Body": {
+    "tris": 1916,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "MortarAndPestle": {
+  "category": "Medical",
+  "size_m": [
+   0.158,
+   0.132,
+   0.161
+  ],
+  "tris": 728,
+  "parts": {
+   "Mortar": {
+    "tris": 432,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Pestle": {
+    "tris": 192,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Herbs": {
+    "tris": 104,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "LogLong": {
+  "category": "Wood",
+  "size_m": [
+   2.408,
+   0.363,
+   0.353
+  ],
+  "tris": 976,
+  "parts": {
+   "Body": {
+    "tris": 976,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "LogShort": {
+  "category": "Wood",
+  "size_m": [
+   0.908,
+   0.3,
+   0.296
+  ],
+  "tris": 848,
+  "parts": {
+   "Body": {
+    "tris": 848,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "LogBirch": {
+  "category": "Wood",
+  "size_m": [
+   1.412,
+   0.216,
+   0.224
+  ],
+  "tris": 912,
+  "parts": {
+   "Body": {
+    "tris": 912,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "FirewoodSplit": {
+  "category": "Wood",
+  "size_m": [
+   0.4,
+   0.133,
+   0.137
+  ],
+  "tris": 262,
+  "parts": {
+   "Body": {
+    "tris": 262,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "FirewoodPile": {
+  "category": "Wood",
+  "size_m": [
+   0.46,
+   1.269,
+   0.8
+  ],
+  "tris": 15984,
+  "parts": {
+   "Body": {
+    "tris": 15984,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Plank": {
+  "category": "Wood",
+  "size_m": [
+   2.001,
+   0.184,
+   0.036
+  ],
+  "tris": 128,
+  "parts": {
+   "Body": {
+    "tris": 128,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "PlankWeathered": {
+  "category": "Wood",
+  "size_m": [
+   1.598,
+   0.163,
+   0.034
+  ],
+  "tris": 128,
+  "parts": {
+   "Body": {
+    "tris": 128,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "PlankStack": {
+  "category": "Wood",
+  "size_m": [
+   2.095,
+   0.811,
+   0.253
+  ],
+  "tris": 2688,
+  "parts": {
+   "Body": {
+    "tris": 2688,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Stick": {
+  "category": "Wood",
+  "size_m": [
+   0.743,
+   0.129,
+   0.033
+  ],
+  "tris": 296,
+  "parts": {
+   "Body": {
+    "tris": 296,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "StickBundle": {
+  "category": "Wood",
+  "size_m": [
+   0.911,
+   0.194,
+   0.195
+  ],
+  "tris": 6272,
+  "parts": {
+   "Body": {
+    "tris": 6272,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "TreeStump": {
+  "category": "Wood",
+  "size_m": [
+   1.168,
+   1.299,
+   0.462
+  ],
+  "tris": 630,
+  "parts": {
+   "Body": {
+    "tris": 630,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "PostSharpened": {
+  "category": "Wood",
+  "size_m": [
+   0.113,
+   0.13,
+   1.892
+  ],
+  "tris": 288,
+  "parts": {
+   "Body": {
+    "tris": 288,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "TreeBroadleaf_A": {
+  "category": "Trees",
+  "size_m": [
+   4.689,
+   6.121,
+   6.899
+  ],
+  "tris": 51256,
+  "parts": {
+   "Trunk": {
+    "tris": 16320,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 34936,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "TreeBroadleaf_B": {
+  "category": "Trees",
+  "size_m": [
+   5.275,
+   5.299,
+   8.234
+  ],
+  "tris": 55046,
+  "parts": {
+   "Trunk": {
+    "tris": 20706,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 34340,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "TreePine": {
+  "category": "Trees",
+  "size_m": [
+   4.163,
+   4.53,
+   8.065
+  ],
+  "tris": 96460,
+  "parts": {
+   "Trunk": {
+    "tris": 13184,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Needles": {
+    "tris": 83276,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "TreeDead": {
+  "category": "Trees",
+  "size_m": [
+   4.015,
+   4.113,
+   5.716
+  ],
+  "tris": 8329,
+  "parts": {
+   "Body": {
+    "tris": 8329,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Sapling": {
+  "category": "Trees",
+  "size_m": [
+   1.063,
+   0.825,
+   1.941
+  ],
+  "tris": 3554,
+  "parts": {
+   "Stem": {
+    "tris": 2366,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 1188,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "AppleTree": {
+  "category": "Fruit",
+  "size_m": [
+   2.947,
+   2.617,
+   3.714
+  ],
+  "tris": 45962,
+  "parts": {
+   "Trunk": {
+    "tris": 11650,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 19040,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 15272,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "OrangeTree": {
+  "category": "Fruit",
+  "size_m": [
+   2.127,
+   2.832,
+   3.383
+  ],
+  "tris": 42678,
+  "parts": {
+   "Trunk": {
+    "tris": 11650,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 19040,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 11988,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "PearTree": {
+  "category": "Fruit",
+  "size_m": [
+   3.239,
+   2.562,
+   4.028
+  ],
+  "tris": 43626,
+  "parts": {
+   "Trunk": {
+    "tris": 11650,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 19040,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 12936,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "BananaTree": {
+  "category": "Fruit",
+  "size_m": [
+   4.042,
+   4.029,
+   4.358
+  ],
+  "tris": 18480,
+  "parts": {
+   "Trunk": {
+    "tris": 880,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 4642,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 12958,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "GrapeVineTrellis": {
+  "category": "Fruit",
+  "size_m": [
+   2.623,
+   0.62,
+   2.056
+  ],
+  "tris": 98138,
+  "parts": {
+   "Trellis": {
+    "tris": 210,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Vine": {
+    "tris": 2120,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 6240,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Grapes": {
+    "tris": 89568,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "BerryBush": {
+  "category": "Fruit",
+  "size_m": [
+   1.008,
+   0.978,
+   0.801
+  ],
+  "tris": 20820,
+  "parts": {
+   "Stems": {
+    "tris": 3852,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 6048,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Berries": {
+    "tris": 10920,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "StrawberryPlant": {
+  "category": "Fruit",
+  "size_m": [
+   0.401,
+   0.412,
+   0.174
+  ],
+  "tris": 3720,
+  "parts": {
+   "Plant": {
+    "tris": 2496,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 1224,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Fruit_Apple": {
+  "category": "Fruit",
+  "size_m": [
+   0.078,
+   0.078,
+   0.079
+  ],
+  "tris": 1520,
+  "parts": {
+   "Body": {
+    "tris": 1520,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Fruit_Orange": {
+  "category": "Fruit",
+  "size_m": [
+   0.076,
+   0.076,
+   0.074
+  ],
+  "tris": 1170,
+  "parts": {
+   "Body": {
+    "tris": 1170,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Fruit_Pear": {
+  "category": "Fruit",
+  "size_m": [
+   0.068,
+   0.069,
+   0.112
+  ],
+  "tris": 1588,
+  "parts": {
+   "Body": {
+    "tris": 1588,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Fruit_BananaHand": {
+  "category": "Fruit",
+  "size_m": [
+   0.191,
+   0.158,
+   0.1
+  ],
+  "tris": 1460,
+  "parts": {
+   "Body": {
+    "tris": 1460,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Fruit_GrapeBunch": {
+  "category": "Fruit",
+  "size_m": [
+   0.085,
+   0.198,
+   0.089
+  ],
+  "tris": 9150,
+  "parts": {
+   "Body": {
+    "tris": 9150,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "CornStalk": {
+  "category": "Crops",
+  "size_m": [
+   1.385,
+   0.687,
+   2.323
+  ],
+  "tris": 3868,
+  "parts": {
+   "Stalk": {
+    "tris": 1052,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 1232,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cobs": {
+    "tris": 1584,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Veg_CornCob": {
+  "category": "Crops",
+  "size_m": [
+   0.286,
+   0.066,
+   0.063
+  ],
+  "tris": 17800,
+  "parts": {
+   "Body": {
+    "tris": 17800,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "TomatoPlant": {
+  "category": "Crops",
+  "size_m": [
+   0.676,
+   0.687,
+   1.55
+  ],
+  "tris": 19760,
+  "parts": {
+   "Stake": {
+    "tris": 32,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Stem": {
+    "tris": 3448,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 8360,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 7920,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Veg_Tomato": {
+  "category": "Crops",
+  "size_m": [
+   0.068,
+   0.069,
+   0.067
+  ],
+  "tris": 1640,
+  "parts": {
+   "Body": {
+    "tris": 1640,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "CarrotPlant": {
+  "category": "Crops",
+  "size_m": [
+   0.322,
+   0.354,
+   0.475
+  ],
+  "tris": 6426,
+  "parts": {
+   "Root": {
+    "tris": 432,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 5994,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Veg_Carrot": {
+  "category": "Crops",
+  "size_m": [
+   0.313,
+   0.179,
+   0.176
+  ],
+  "tris": 4428,
+  "parts": {
+   "Body": {
+    "tris": 4428,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "CabbagePlant": {
+  "category": "Crops",
+  "size_m": [
+   0.405,
+   0.438,
+   0.153
+  ],
+  "tris": 1620,
+  "parts": {
+   "Body": {
+    "tris": 1620,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Veg_Cabbage": {
+  "category": "Crops",
+  "size_m": [
+   0.23,
+   0.229,
+   0.159
+  ],
+  "tris": 972,
+  "parts": {
+   "Body": {
+    "tris": 972,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "LettucePlant": {
+  "category": "Crops",
+  "size_m": [
+   0.344,
+   0.316,
+   0.141
+  ],
+  "tris": 1872,
+  "parts": {
+   "Body": {
+    "tris": 1872,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "PotatoPlant": {
+  "category": "Crops",
+  "size_m": [
+   0.559,
+   0.52,
+   0.615
+  ],
+  "tris": 12480,
+  "parts": {
+   "Plant": {
+    "tris": 10720,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Flowers": {
+    "tris": 80,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Tubers": {
+    "tris": 1680,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Veg_Potato": {
+  "category": "Crops",
+  "size_m": [
+   0.099,
+   0.063,
+   0.071
+  ],
+  "tris": 1200,
+  "parts": {
+   "Body": {
+    "tris": 1200,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "PumpkinPlant": {
+  "category": "Crops",
+  "size_m": [
+   2.308,
+   2.243,
+   0.364
+  ],
+  "tris": 8800,
+  "parts": {
+   "Vine": {
+    "tris": 2816,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 2304,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 3680,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Veg_Pumpkin": {
+  "category": "Crops",
+  "size_m": [
+   0.291,
+   0.298,
+   0.248
+  ],
+  "tris": 1840,
+  "parts": {
+   "Body": {
+    "tris": 1840,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "BeanPoles": {
+  "category": "Crops",
+  "size_m": [
+   0.776,
+   0.808,
+   2.134
+  ],
+  "tris": 12376,
+  "parts": {
+   "Poles": {
+    "tris": 1312,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Vine": {
+    "tris": 3600,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 2760,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Beans": {
+    "tris": 4704,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "OnionPlant": {
+  "category": "Crops",
+  "size_m": [
+   0.24,
+   0.214,
+   0.39
+  ],
+  "tris": 1090,
+  "parts": {
+   "Bulb": {
+    "tris": 208,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 882,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "ChilliPlant": {
+  "category": "Crops",
+  "size_m": [
+   0.525,
+   0.384,
+   0.548
+  ],
+  "tris": 6158,
+  "parts": {
+   "Stem": {
+    "tris": 2798,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 1312,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Fruit": {
+    "tris": 2048,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "WheatPatch": {
+  "category": "Crops",
+  "size_m": [
+   0.989,
+   0.812,
+   1.082
+  ],
+  "tris": 11480,
+  "parts": {
+   "Body": {
+    "tris": 11480,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Fern": {
+  "category": "Plants",
+  "size_m": [
+   1.228,
+   1.201,
+   0.357
+  ],
+  "tris": 5700,
+  "parts": {
+   "Body": {
+    "tris": 5700,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Bush": {
+  "category": "Plants",
+  "size_m": [
+   1.608,
+   1.704,
+   1.016
+  ],
+  "tris": 30040,
+  "parts": {
+   "Branches": {
+    "tris": 12680,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 17360,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "GrassTuft": {
+  "category": "Plants",
+  "size_m": [
+   0.536,
+   0.568,
+   0.397
+  ],
+  "tris": 2800,
+  "parts": {
+   "Body": {
+    "tris": 2800,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Wildflowers": {
+  "category": "Plants",
+  "size_m": [
+   0.407,
+   0.435,
+   0.363
+  ],
+  "tris": 4394,
+  "parts": {
+   "Body": {
+    "tris": 4394,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "MushroomCluster": {
+  "category": "Plants",
+  "size_m": [
+   0.216,
+   0.223,
+   0.092
+  ],
+  "tris": 2408,
+  "parts": {
+   "Body": {
+    "tris": 2408,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "HangingVine": {
+  "category": "Plants",
+  "size_m": [
+   1.204,
+   0.317,
+   2.394
+  ],
+  "tris": 6580,
+  "parts": {
+   "Stems": {
+    "tris": 1540,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Leaves": {
+    "tris": 5040,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Crate": {
+  "category": "Camp",
+  "size_m": [
+   0.732,
+   0.554,
+   0.459
+  ],
+  "tris": 3392,
+  "parts": {
+   "Box": {
+    "tris": 2624,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Lid": {
+    "tris": 768,
+    "offset": [
+     0.0,
+     0.0,
+     0.42
+    ]
+   }
+  }
+ },
+ "Barrel": {
+  "category": "Camp",
+  "size_m": [
+   0.62,
+   0.62,
+   0.88
+  ],
+  "tris": 3960,
+  "parts": {
+   "Body": {
+    "tris": 3960,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Bucket": {
+  "category": "Camp",
+  "size_m": [
+   0.294,
+   0.28,
+   0.408
+  ],
+  "tris": 1828,
+  "parts": {
+   "Bucket": {
+    "tris": 1488,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 340,
+    "offset": [
+     0.0,
+     0.0,
+     0.25
+    ]
+   }
+  }
+ },
+ "Basket": {
+  "category": "Camp",
+  "size_m": [
+   0.426,
+   0.424,
+   0.405
+  ],
+  "tris": 20356,
+  "parts": {
+   "Body": {
+    "tris": 20356,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "RopeCoil": {
+  "category": "Camp",
+  "size_m": [
+   0.513,
+   0.356,
+   0.08
+  ],
+  "tris": 5376,
+  "parts": {
+   "Body": {
+    "tris": 5376,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Lantern": {
+  "category": "Camp",
+  "size_m": [
+   0.132,
+   0.132,
+   0.294
+  ],
+  "tris": 1424,
+  "parts": {
+   "Frame": {
+    "tris": 840,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Glass": {
+    "tris": 192,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Flame": {
+    "tris": 80,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 312,
+    "offset": [
+     0.0,
+     0.0,
+     0.2
+    ]
+   }
+  }
+ },
+ "Torch": {
+  "category": "Camp",
+  "size_m": [
+   0.086,
+   0.092,
+   0.76
+  ],
+  "tris": 2364,
+  "parts": {
+   "Shaft": {
+    "tris": 200,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Head": {
+    "tris": 1624,
+    "offset": [
+     0.0,
+     0.0,
+     0.52
+    ]
+   },
+   "Flame": {
+    "tris": 540,
+    "offset": [
+     0.0,
+     0.0,
+     0.55
+    ]
+   }
+  }
+ },
+ "Waterskin": {
+  "category": "Camp",
+  "size_m": [
+   0.24,
+   0.092,
+   0.491
+  ],
+  "tris": 1152,
+  "parts": {
+   "Body": {
+    "tris": 1152,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Hammock": {
+  "category": "Camp",
+  "size_m": [
+   3.509,
+   0.842,
+   0.958
+  ],
+  "tris": 2404,
+  "parts": {
+   "Cloth": {
+    "tris": 1764,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Ropes": {
+    "tris": 640,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Table": {
+  "category": "Camp",
+  "size_m": [
+   1.727,
+   0.817,
+   0.78
+  ],
+  "tris": 1216,
+  "parts": {
+   "Body": {
+    "tris": 1216,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Bench": {
+  "category": "Camp",
+  "size_m": [
+   1.408,
+   0.38,
+   0.457
+  ],
+  "tris": 492,
+  "parts": {
+   "Body": {
+    "tris": 492,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Stool": {
+  "category": "Camp",
+  "size_m": [
+   0.345,
+   0.338,
+   0.448
+  ],
+  "tris": 380,
+  "parts": {
+   "Body": {
+    "tris": 380,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "FencePanel": {
+  "category": "Camp",
+  "size_m": [
+   2.203,
+   0.153,
+   1.401
+  ],
+  "tris": 4896,
+  "parts": {
+   "Body": {
+    "tris": 4896,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Gate": {
+  "category": "Camp",
+  "size_m": [
+   1.567,
+   0.125,
+   1.65
+  ],
+  "tris": 864,
+  "parts": {
+   "Posts": {
+    "tris": 96,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Gate": {
+    "tris": 768,
+    "offset": [
+     -0.64,
+     0.0,
+     0.65
+    ]
+   }
+  }
+ },
+ "Campfire": {
+  "category": "Camp",
+  "size_m": [
+   1.029,
+   1.037,
+   0.606
+  ],
+  "tris": 4602,
+  "parts": {
+   "Stones": {
+    "tris": 2712,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Wood": {
+    "tris": 378,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Flame": {
+    "tris": 1512,
+    "offset": [
+     0.0,
+     0.0,
+     0.05
+    ]
+   }
+  }
+ },
+ "CookingPot": {
+  "category": "Camp",
+  "size_m": [
+   0.344,
+   0.342,
+   0.406
+  ],
+  "tris": 1260,
+  "parts": {
+   "Pot": {
+    "tris": 876,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 384,
+    "offset": [
+     0.0,
+     0.0,
+     0.22
+    ]
+   }
+  }
+ },
+ "BowlAndSpoon": {
+  "category": "Camp",
+  "size_m": [
+   0.217,
+   0.181,
+   0.064
+  ],
+  "tris": 792,
+  "parts": {
+   "Bowl": {
+    "tris": 416,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Spoon": {
+    "tris": 376,
+    "offset": [
+     0.12,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "GrainSack": {
+  "category": "Camp",
+  "size_m": [
+   0.468,
+   0.364,
+   0.61
+  ],
+  "tris": 1204,
+  "parts": {
+   "Body": {
+    "tris": 1204,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Backpack": {
+  "category": "Camp",
+  "size_m": [
+   0.34,
+   0.339,
+   0.552
+  ],
+  "tris": 2392,
+  "parts": {
+   "Bag": {
+    "tris": 968,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Straps": {
+    "tris": 1136,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Bedroll": {
+    "tris": 288,
+    "offset": [
+     0.0,
+     0.0,
+     0.5
+    ]
+   }
+  }
+ },
+ "Ladder": {
+  "category": "Camp",
+  "size_m": [
+   0.562,
+   0.089,
+   2.801
+  ],
+  "tris": 12864,
+  "parts": {
+   "Body": {
+    "tris": 12864,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "PlanterBed": {
+  "category": "Camp",
+  "size_m": [
+   1.905,
+   0.939,
+   0.32
+  ],
+  "tris": 3774,
+  "parts": {
+   "Frame": {
+    "tris": 1280,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Soil": {
+    "tris": 2494,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "SoilRow": {
+  "category": "Camp",
+  "size_m": [
+   2.0,
+   0.64,
+   0.143
+  ],
+  "tris": 2090,
+  "parts": {
+   "Body": {
+    "tris": 2090,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Wheelbarrow": {
+  "category": "Camp",
+  "size_m": [
+   1.625,
+   0.676,
+   0.685
+  ],
+  "tris": 1412,
+  "parts": {
+   "Body": {
+    "tris": 656,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Wheel": {
+    "tris": 756,
+    "offset": [
+     0.62,
+     0.0,
+     0.2
+    ]
+   }
+  }
+ },
+ "WaterTrough": {
+  "category": "Camp",
+  "size_m": [
+   1.301,
+   0.56,
+   0.461
+  ],
+  "tris": 842,
+  "parts": {
+   "Trough": {
+    "tris": 576,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Water": {
+    "tris": 266,
+    "offset": [
+     0.0,
+     0.0,
+     0.38
+    ]
+   }
+  }
+ },
+ "WaterPump": {
+  "category": "Camp",
+  "size_m": [
+   0.661,
+   0.28,
+   1.008
+  ],
+  "tris": 1640,
+  "parts": {
+   "Pump": {
+    "tris": 1064,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Handle": {
+    "tris": 576,
+    "offset": [
+     -0.045,
+     0.0,
+     0.97
+    ]
+   }
+  }
+ },
+ "Scarecrow": {
+  "category": "Camp",
+  "size_m": [
+   1.613,
+   0.492,
+   1.957
+  ],
+  "tris": 3202,
+  "parts": {
+   "Post": {
+    "tris": 114,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Clothes": {
+    "tris": 412,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Head": {
+    "tris": 1556,
+    "offset": [
+     0.0,
+     0.0,
+     1.45
+    ]
+   },
+   "Straw": {
+    "tris": 1120,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "GraveMarker": {
+  "category": "Camp",
+  "size_m": [
+   0.55,
+   0.238,
+   1.021
+  ],
+  "tris": 2892,
+  "parts": {
+   "Body": {
+    "tris": 2892,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Rock_Large": {
+  "category": "Camp",
+  "size_m": [
+   1.285,
+   1.0,
+   0.835
+  ],
+  "tris": 1140,
+  "parts": {
+   "Body": {
+    "tris": 1140,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "Rock_Small": {
+  "category": "Camp",
+  "size_m": [
+   0.19,
+   0.146,
+   0.127
+  ],
+  "tris": 352,
+  "parts": {
+   "Body": {
+    "tris": 352,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}

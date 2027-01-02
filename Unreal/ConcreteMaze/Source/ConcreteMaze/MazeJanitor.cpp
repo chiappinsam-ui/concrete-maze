@@ -3,6 +3,7 @@
 #include "MazeGame.h"
 #include "MazeHut.h"
 #include "MazeNet.h"
+#include "MazePlates.h"
 #include "MazeSky.h"
 #include "MazeTable.h"
 #include "Animation/AnimSequence.h"
@@ -18,7 +19,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 DEFINE_LOG_CATEGORY_STATIC(LogJanitor, Log, All);
-static constexpr int32 GridN = 31, Mid = 15; static constexpr float Pitch12 = 1200.f;
 static const TCHAR* Named(EJanitor S) { static const TCHAR* N[] = { TEXT("Away"), TEXT("Roam"), TEXT("Check"), TEXT("Scream"), TEXT("Chase"), TEXT("Search"), TEXT("Kill") }; return N[int32(S)]; }
 
 // ---------------------------------------------------------------- animation
@@ -55,7 +55,7 @@ void AMazeJanitor::BeginPlay()
 	Super::BeginPlay(); USkeletalMeshComponent* B = GetMesh();
 	if (USkeletalMesh* S = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Maze/Janitor/SK_Janitor.SK_Janitor"))) { B->SetSkeletalMesh(S); B->SetAnimInstanceClass(UJanitorAnim::StaticClass()); } else { UE_LOG(LogJanitor, Warning, TEXT("no janitor body")); }
 	Eye->AttachToComponent(B, FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("eye_r"));
-	if (HasAuthority()) { PutAway(); } else { OnRep_State(); }
+	Learn(); if (HasAuthority()) { PutAway(); } else { OnRep_State(); }
 }
 void AMazeJanitor::PutAway()
 {
@@ -77,26 +77,37 @@ void AMazeJanitor::OnRep_State()
 }
 
 // ---------------------------------------------------------------- finding the way
-int32 AMazeJanitor::CellAt(const FVector& P) { const int32 I = FMath::Clamp(FMath::RoundToInt(P.X / Pitch12) + Mid, 0, GridN - 1), J = FMath::Clamp(FMath::RoundToInt(P.Y / Pitch12) + Mid, 0, GridN - 1); return I + J * GridN; }
-FVector AMazeJanitor::Centre(int32 C) { return FVector((C % GridN - Mid) * Pitch12, (C / GridN - Mid) * Pitch12, 0.f); }
+void AMazeJanitor::Learn()
+{
+	if (Node.Num()) { return; } for (TActorIterator<AMazeExit> E(GetWorld()); E; ++E) { if (!E->Nodes.Num()) { continue; } for (const FVector2D& P : E->Nodes) { Bins.FindOrAdd(FIntPoint(FMath::FloorToInt(P.X / 1200.), FMath::FloorToInt(P.Y / 1200.))).Add(Node.Num()); Node.Add(AMazeFloor::On(this, FVector(P.X, P.Y, 0.))); } Near_.SetNum(Node.Num()); for (int32 I = 0; I + 1 < E->Links.Num(); I += 2) { const int32 A = E->Links[I], B = E->Links[I + 1]; if (Node.IsValidIndex(A) && Node.IsValidIndex(B)) { Near_[A].Add(B); Near_[B].Add(A); } } break; }
+	if (!Node.Num()) { Node.Add(FVector::ZeroVector); Near_.SetNum(1); Bins.FindOrAdd(FIntPoint(0, 0)).Add(0); UE_LOG(LogJanitor, Warning, TEXT("no map of the maze")); }
+}
+int32 AMazeJanitor::CellAt(const FVector& P) const
+{
+	// Nearest place to stand, one he can see from here if there is one.
+	const FIntPoint C(FMath::FloorToInt(P.X / 1200.), FMath::FloorToInt(P.Y / 1200.)); int32 Best = -1, Plain = 0; double D = 1.e18, Dp = 1.e18;
+	for (int32 R = 2; R < 200 && Dp > 1.e17; R *= 3) { for (int32 I = -R; I <= R; ++I) { for (int32 J = -R; J <= R; ++J) { if (const TArray<int32>* B = Bins.Find(C + FIntPoint(I, J))) { for (const int32 K : *B) { const double Q = FVector::DistSquared2D(Node[K], P); if (Q < Dp) { Dp = Q; Plain = K; } if (Q < D && Q < 1500. * 1500. && Clear(P, Node[K], 20.f)) { D = Q; Best = K; } } } } } }
+	return Best >= 0 ? Best : Plain;
+}
+FVector AMazeJanitor::Centre(int32 C) const { return Node.IsValidIndex(C) ? Node[C] : FVector::ZeroVector; }
 bool AMazeJanitor::Clear(const FVector& A, const FVector& B, float R) const
 {
-	FHitResult H; FCollisionQueryParams Q(NAME_None, false, this); return !GetWorld()->SweepSingleByChannel(H, FVector(A.X, A.Y, 105.f), FVector(B.X, B.Y, 105.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(R), Q);
+	FCollisionQueryParams Q(NAME_None, false, this); return AMazeFloor::Way(GetWorld(), A, B, 105.f, R, Q);
 }
 bool AMazeJanitor::Open(int32 A, int32 B)
 {
-	if (A > B) { Swap(A, B); } const int32 K = A * GridN * GridN + B; const float Now = GetWorld()->GetTimeSeconds(); if (const TPair<uint8, float>* E = Edges.Find(K)) { if (Now < E->Value) { return E->Key != 0; } }
+	if (A > B) { Swap(A, B); } const int64 K = int64(A) * 100000 + B; const float Now = GetWorld()->GetTimeSeconds(); if (const TPair<uint8, float>* E = Edges.Find(K)) { if (Now < E->Value) { return E->Key != 0; } }
 	// Only the gaps a moving wall can reach are ever looked at twice.
-	const FVector X = (Centre(A) + Centre(B)) * .5f; bool bMoves = false; if (const AMazeGameState* G = Maze()) { for (const AMazeMover* M : G->Movers) { if (M && (FVector::DistSquared2D(M->LocA, X) < 1300.f * 1300.f || FVector::DistSquared2D(M->LocB, X) < 1300.f * 1300.f || (M->Kind == EMazeMoverKind::Swing && FVector::DistSquared2D(M->Pivot, X) < 1300.f * 1300.f))) { bMoves = true; break; } } }
+	const FVector X = (Centre(A) + Centre(B)) * .5f; bool bMoves = X.SizeSquared2D() > FMath::Square(AMazePlates::R0 - 1400.f); if (const AMazeGameState* G = Maze()) { for (const AMazeMover* M : G->Movers) { if (M && (FVector::DistSquared2D(M->LocA, X) < 2000.f * 2000.f || FVector::DistSquared2D(M->LocB, X) < 2000.f * 2000.f || (M->Kind == EMazeMoverKind::Swing && FVector::DistSquared2D(M->Pivot, X) < 2000.f * 2000.f))) { bMoves = true; break; } } }
 	const bool b = Clear(Centre(A), Centre(B), 50.f); Edges.Add(K, TPair<uint8, float>(b ? 1 : 0, bMoves ? Now + FMath::FRandRange(.7f, 1.3f) : 1.e9f)); return b;
 }
 AMazeJanitor::FWay AMazeJanitor::Flood(int32 Start, int32 Far, int32 Stop)
 {
-	FWay W; W.From.Init(-1, GridN * GridN); W.Steps.Init(-1, GridN * GridN); W.Steps[Start] = 0; TArray<int32> Q; Q.Add(Start);
+	FWay W; W.From.Init(-1, Node.Num()); W.Steps.Init(-1, Node.Num()); W.Steps[Start] = 0; TArray<int32> Q; Q.Add(Start);
 	for (int32 K = 0; K < Q.Num(); ++K)
 	{
-		const int32 C = Q[K]; if (C == Stop) { break; } if (W.Steps[C] >= Far) { continue; } const int32 I = C % GridN, J = C / GridN; const int32 N[4] = { I > 0 ? C - 1 : -1, I < GridN - 1 ? C + 1 : -1, J > 0 ? C - GridN : -1, J < GridN - 1 ? C + GridN : -1 };
-		for (const int32 D : N) { if (D >= 0 && W.Steps[D] < 0 && Open(C, D)) { W.Steps[D] = W.Steps[C] + 1; W.From[D] = C; Q.Add(D); } }
+		const int32 C = Q[K]; if (C == Stop) { break; } if (W.Steps[C] >= Far) { continue; }
+		for (const int32 D : Near_[C]) { if (W.Steps[D] < 0 && Open(C, D)) { W.Steps[D] = W.Steps[C] + 1; W.From[D] = C; Q.Add(D); } }
 	}
 	return W;
 }

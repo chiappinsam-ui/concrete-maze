@@ -1,0 +1,3 @@
+import sys
+sys.argv=[sys.argv[0],'--','1.3.0','Play test build.\n\n- A much bigger maze around a huge starting field, with hills, woods and the mapping hut at the edge of the trees. Walls slide, sink and swing into real slots, and the plates trap you.\n- You start with nothing. Press C to craft: tools, camp, farm, food and medicine.\n- Find seeds, dig a row, grow wheat, bake bread.\n- Something new hunts in the maze.\n- All sound rebalanced: voice chat carries over the game, hardly any wind until you are between the walls.\n- Runs a lot faster.\n\nEverybody playing together needs this version.','--upload-only']
+exec(compile(open(r'C:/Users/Sam/Documents/ConcreteMaze/scripts/release.py').read(),'release','exec'))

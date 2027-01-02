@@ -29,6 +29,7 @@ UCLASS(config = Game)
 class CONCRETEMAZE_API AMazeJanitor : public ACharacter
 {
 	GENERATED_BODY()
+	friend class UMazeBigTest;
 public:
 	AMazeJanitor();
 	virtual void BeginPlay() override;
@@ -62,7 +63,7 @@ private:
 	void Think(float Dt); void Appear(); void Steps(float Dt); AMazeGameState* Maze() const; float Calm = 0.f, Dawn = 0.f; bool Watched(float Near) const;
 	// Getting about: the maze is 31 by 31 cells of 12 m, and which walls are open is checked as he goes, because they move.
 	struct FWay { TArray<int32> From; TArray<int32> Steps; }; FWay Flood(int32 Start, int32 Far, int32 Stop = -1); bool Open(int32 A, int32 B); bool Clear(const FVector& A, const FVector& B, float R) const;
-	static int32 CellAt(const FVector& P); static FVector Centre(int32 C); TMap<int32, TPair<uint8, float>> Edges;
+	int32 CellAt(const FVector& P) const; FVector Centre(int32 C) const; TMap<int64, TPair<uint8, float>> Edges; void Learn(); TArray<FVector> Node; TArray<TArray<int32>> Near_; TMap<FIntPoint, TArray<int32>> Bins;
 	void Head(const FVector& To, float Speed, float Dt); void PickRoam(bool bAwayFrom); bool Sees(const AMazeCharacter* C, float& Dist) const;
 	FVector Goal = FVector::ZeroVector, LastSeen = FVector::ZeroVector, LastVel = FVector::ZeroVector, Next = FVector::ZeroVector; float Lonely = 0.f, NextPlan = 0.f, SeenFor = 0.f, LostFor = 0.f, StuckFor = 0.f, Pause = 0.f, SinceFun = 0.f, NextEar = 0.f; int32 Looks = 0; TArray<int32> Been;
 	float Phase = 0.f, NextMoan = 8.f, NextCrack = 4.f, HeartV = 0.f, ChaseV = 0.f; int32 LastHand = 0;

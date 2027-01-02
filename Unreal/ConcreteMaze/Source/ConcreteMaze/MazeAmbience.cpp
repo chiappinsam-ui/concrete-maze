@@ -57,7 +57,8 @@ void AMazeAmbience::Tick(float Dt)
 		Xf.Emplace(Face, P.P, FVector(P.Size * (.45f + 1.25f * FMath::Sqrt(A)) / 100.f));
 		Dust->SetCustomDataValue(I, 0, P.Strength * 1.7f * FMath::Min(A * 9.f, 1.f) * FMath::Pow(1.f - A, 1.4f), false);
 	}
-	Dust->BatchUpdateInstancesTransforms(0, Xf, true, true, true);
+	// Never with the third flag on: that throws the whole thing away and adds it to the scene again, every frame, and everything waits for it.
+	Dust->BatchUpdateInstancesTransforms(0, Xf, true, false, true);
 	Xf.Reset(Drift.Num()); const FVector Half(1100.f, 1100.f, 600.f); const float Gust = .55f + .45f * FMath::Sin(T * .31f) + .3f * FMath::Sin(T * .83f + 1.f);
 	for (FLeaf& L : Drift)
 	{
@@ -88,10 +89,10 @@ void AMazeAmbience::Tick(float Dt)
 			const float Here = GM ? GM->ShakeAt(S.P) : 0.f;
 			if (!S.bAir && Here > .05f && FMath::FRand() < Dt * 26.f * Here) { S.bAir = true; const float K = FMath::Sqrt(Here) * FMath::FRandRange(.45f, 1.f); S.V = FVector(FMath::FRandRange(-22.f, 22.f), FMath::FRandRange(-22.f, 22.f), 95.f) * K; S.Spin = FRotator(FMath::FRandRange(-700.f, 700.f), FMath::FRandRange(-500.f, 500.f), FMath::FRandRange(-700.f, 700.f)); }
 			if (S.bAir) { S.V.Z -= 980.f * Dt; S.P += S.V * Dt; S.R += S.Spin * Dt; if (S.P.Z <= 0.f) { S.P.Z = 0.f; if (S.V.Z < -45.f) { S.V.Z *= -.32f; S.V *= .7f; } else { S.bAir = false; } } }
-			const bool bYard = FMath::Abs(S.P.X) < 1650.f && FMath::Abs(S.P.Y) < 1650.f; Xf.Emplace(S.R, bYard ? FVector(S.P.X, S.P.Y, -60.f) : S.P + FVector(0, 0, S.S.Z * 45.f + .6f), S.S);
+			const bool bYard = FMath::Abs(S.P.X) < 25300.f && FMath::Abs(S.P.Y) < 25300.f; Xf.Emplace(S.R, bYard ? FVector(S.P.X, S.P.Y, -60.f) : S.P + FVector(0, 0, S.S.Z * 45.f + .6f), S.S);
 		}
-		Grit->BatchUpdateInstancesTransforms(0, Xf, true, true, false);
+		Grit->BatchUpdateInstancesTransforms(0, Xf, true, false, false);
 		Xf.Reset(Drift.Num()); for (const FLeaf& L : Drift) { Xf.Emplace(L.R, L.P, FVector(L.Size)); }
 	}
-	bPlaced = true; Leaves->BatchUpdateInstancesTransforms(0, Xf, true, true, false);
+	bPlaced = true; Leaves->BatchUpdateInstancesTransforms(0, Xf, true, false, false);
 }

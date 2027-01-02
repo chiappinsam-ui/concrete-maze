@@ -19,7 +19,7 @@ else:
     if 'PACKAGE EXIT 0' not in open(B+r'\scripts\package.log',errors='replace').read(): say('RELEASE FAILED packaging, see package.log'); sys.exit(1)
     run([I+r'\inno\ISCC.exe','/DAppVer='+ver,'ConcreteMaze.iss'],cwd=I)
 # A draft first, so nobody is offered an update that is still uploading.
-run([GH,'release','create','v'+ver,'--repo',REPO,'--title','Concrete Maze '+ver,'--notes',notes,'--draft'])
+run([GH,'release','create','v'+ver,'--repo',REPO,'--title','TRIALS '+ver,'--notes',notes,'--draft'])
 run([GH,'release','upload','v'+ver,S,'--repo',REPO,'--clobber'])
 run([GH,'release','edit','v'+ver,'--repo',REPO,'--draft=false','--latest'])
 q=json.loads(subprocess.run([GH,'api','repos/'+REPO+'/releases/latest'],capture_output=True,text=True,creationflags=F).stdout)

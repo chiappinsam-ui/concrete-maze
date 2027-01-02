@@ -32,3 +32,29 @@ __pycache__/
 /scripts/net_*.json
 /scripts/*.flag
 /scripts/_cyc.bat
+
+# safety copies, profiler recordings, test pictures and notes to self
+/scripts/backup_before_*/
+/scripts/ring_maze_saved/
+/scripts/trace/
+/scripts/tmp_src/
+/scripts/voice_test/
+/scripts/*_dump.txt
+/scripts/snd_grep.txt
+/scripts/*.pid
+/scripts/*.done
+/scripts/test_epic.ini
+/_ui_test/
+/characters/mech_spider/game/
+
+# made again by the scripts
+/export/ue/**/*.glb
+/export/ue/*.f32
+/export/farm/*.glb
+/export/farm/*.blend
+
+# recordings as downloaded; the finished sounds are in audio/final
+/audio/spider_sources/
+/audio/item_src/
+/audio/*.zip
+/*.mp3

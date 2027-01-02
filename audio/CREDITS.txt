@@ -1,4 +1,4 @@
-CONCRETE MAZE - audio and font sources
+TRIALS - audio and font sources
 All sounds are CC0 (public domain, no credit required). Edited: slowed, layered, filtered, reverb added.
 - Scrapes (cinder block)            https://opengameart.org/content/scrapes
 - 100 CC0 metal and wood SFX        rubberduck   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
@@ -9,3 +9,5 @@ All sounds are CC0 (public domain, no credit required). Edited: slowed, layered,
 - Abandoned passages ambience       congusbongus https://opengameart.org/content/abandoned-passages-horror-ambience-loop
 - Strong Wind #1 (0146)             Joseph SARDIN https://bigsoundbank.com/vent-fort-1-s0146.html
 Fonts: Big Shoulders and Big Shoulders Stencil, SIL Open Font License 1.1 (see OFL.txt). Fixed weights cut from the variable fonts.
+
+Item sounds (SW_It_*): all CC0, listed in item_src/CREDITS.txt

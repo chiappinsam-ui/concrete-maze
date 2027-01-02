@@ -5,8 +5,10 @@
 #include "MazeHut.h"
 #include "MazeJanitor.h"
 #include "MazeNet.h"
+#include "MazePlates.h"
 #include "MazeSky.h"
 #include "MazeTable.h"
+#include "MazeVitals.h"
 #include "Components/SpotLightComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -147,7 +149,7 @@ void AMazeGameMode::PlayerOut(AMazeCharacter* C, bool bDead)
 	AMazeGameState* G = GS(); AMazePlayerState* PS = C ? C->GetPlayerState<AMazePlayerState>() : nullptr; if (!G || !G->bRunning || !PS || PS->bOut || (GetNetMode() != NM_Standalone && G->RunTime < 3.f) || (!bDead && C->Held())) { return; }
 	PS->bOut = true; PS->bDead = bDead; PS->OutTime = G->RunTime; PS->ForceNetUpdate(); bAnyOut = true;
 	if (GetNetMode() == NM_Standalone) { G->bRunning = false; }
-	else { G->Say(FString::Printf(TEXT("%s %s  %d:%02d"), *PS->GetPlayerName(), bDead ? TEXT("was taken") : TEXT("got out"), int32(PS->OutTime) / 60, int32(PS->OutTime) % 60)); C->SetGone(true); }
+	else { G->Say(FString::Printf(TEXT("%s %s  %d:%02d"), *PS->GetPlayerName(), bDead ? AMazePack::Fate(C->GetController()) : TEXT("got out"), int32(PS->OutTime) / 60, int32(PS->OutTime) % 60)); C->SetGone(true); }
 	if (AMazePlayerController* PC = Cast<AMazePlayerController>(C->GetController())) { if (PC->IsLocalController()) { PC->ShowOut(); } }
 	CheckAllOut();
 }
@@ -281,7 +283,7 @@ void AMazeCharacter::DoMove(const FVector2D& AxisIn, bool bSprint)
 }
 void AMazeCharacter::OnStartCrouch(float H, float S) { Super::OnStartCrouch(H, S); Eye += S; }
 void AMazeCharacter::OnEndCrouch(float H, float S) { Super::OnEndCrouch(H, S); Eye -= S; }
-bool AMazeCharacter::OnGrass() const { const FVector L = GetActorLocation(); return FMath::Abs(L.X) < 1640.f && FMath::Abs(L.Y) < 1640.f && !(GetMovementBase() && (Cast<AMazeMover>(GetMovementBase()->GetOwner()) || Cast<AMazeHut>(GetMovementBase()->GetOwner()))); }
+bool AMazeCharacter::OnGrass() const { const FVector L = GetActorLocation(); return FMath::Abs(L.X) < 25850.f && FMath::Abs(L.Y) < 25850.f && !(GetMovementBase() && (Cast<AMazeMover>(GetMovementBase()->GetOwner()) || Cast<AMazeHut>(GetMovementBase()->GetOwner()))); }
 void AMazeCharacter::Footstep(float Vol, float Pitch)
 {
 	StepIdx = (StepIdx + FMath::RandRange(1, 5)) % 6;	// never the same step twice running
@@ -364,6 +366,11 @@ void AMazePlayerController::BeginPlay()
 		{
 			// First launch: measure this PC and pick sensible quality.
 			S->RunHardwareBenchmark(); S->SetOverallScalabilityLevel(FMath::Clamp(S->GetViewDistanceQuality(), 0, 3)); S->bFirstRunDone = true; S->ApplySettings(false);
+		}
+		if (S->Tuned < 2 && !bSelfTest && !FParse::Param(FCommandLine::Get(), TEXT("MazeBig")))
+		{
+			// Epic costs about half what it used to. A card with this much memory was made for it, so an old low pick goes back up, once.
+			FTextureMemoryStats Mem; RHIGetTextureMemoryStats(Mem); if (Mem.DedicatedVideoMemory > 11ll * 1024 * 1024 * 1024 && S->GetPreset() != 3) { S->SetOverallScalabilityLevel(3); S->RenderScale = 67.f; } S->Tuned = 2; S->ApplyNonResolutionSettings(); S->SaveSettings();	// what gets saved is what is in use, so apply first
 		}
 		S->ApplyNonResolutionSettings();	// includes the saved upscaling choice
 	}
@@ -522,7 +529,9 @@ void AMazePlayerController::PlayerTick(float Dt)
 	{
 		const float Was = Intro; Intro += Dt;
 		if (MenuCam) { const float P = FMath::InterpEaseIn(0.f, 1.f, FMath::Clamp(Intro / 4.6f, 0.f, 1.f), 2.f); const AMazeGameState* GM = GetWorld()->GetGameState<AMazeGameState>(); const float Q = GM ? GM->Rumble : 0.f, N = Intro * 17.f; MenuCam->SetActorLocation(FMath::Lerp(MenuCam->GetActorLocation(), MenuLoc + FVector(-60.f, 160.f, 0.f), P * Dt * 1.5f) + FVector(FMath::PerlinNoise1D(N), 0.f, FMath::PerlinNoise1D(N + 50.f)) * 1.6f * Q); }
-		if (Was < 2.9f && Intro >= 2.9f && GetPawn()) { SetViewTargetWithBlend(GetPawn(), 1.7f, VTBlend_EaseInOut, 2.2f); }
+		const bool bFarOff = GetPawn() && FVector::Dist2D(GetPawn()->GetActorLocation(), MenuLoc) > 6000.f;	// too far to glide there: go through black
+		if (bFarOff && Was < 2.3f && Intro >= 2.3f && PlayerCameraManager) { PlayerCameraManager->StartCameraFade(0.f, 1.f, .55f, FLinearColor::Black, false, true); }
+		if (Was < 2.9f && Intro >= 2.9f && GetPawn()) { if (bFarOff) { SetViewTarget(GetPawn()); if (PlayerCameraManager) { PlayerCameraManager->StartCameraFade(1.f, 0.f, 1.6f, FLinearColor::Black); } } else { SetViewTargetWithBlend(GetPawn(), 1.7f, VTBlend_EaseInOut, 2.2f); } }
 		if (Intro > 3.9f) { Intro = -1.f; } else { return; }
 	}
 	static const bool bStay = FParse::Param(FCommandLine::Get(), TEXT("NetMap")); if ((bBot || bNetTest) && !bStay) { Bot(Dt); }
@@ -659,7 +668,7 @@ void AMazePlayerController::SelfTest(float Dt)
 	else if (STEP(70)) { if (TestClock > 1.f) { Log(TEXT("sprint_shift"), C->GetVelocity().Size2D() > 700.f, FString::SanitizeFloat(C->GetVelocity().Size2D())); TestKey(EKeys::W, false); TestKey(EKeys::LeftShift, false); TestStep = 13; TestClock = 0.f; } }
 	else if (STEP(13)) { if (GS->RunTime > 9.f) { At(-340.f, -1420.f, 95.f, 83.f, 10.f); Next(); } }
 	else if (STEP(14)) { if (TestClock > .8f) { Shot(TEXT("05_doors_opening")); Next(); } }
-	else if (STEP(15)) { if (GS->RunTime > 17.f) { int32 Open = 0, N = 0; for (TActorIterator<AMazeMover> It(GetWorld()); It; ++It) { if (It->Kind == EMazeMoverKind::Door) { ++N; Open += It->Alpha > .99f; } } Log(TEXT("doors_open"), Open == N && N > 0, FString::Printf(TEXT("%d/%d"), Open, N)); if (const AMazeExit* E = Cast<AMazeExit>(UGameplayStatics::GetActorOfClass(this, AMazeExit::StaticClass()))) { if (E->Spots.Num() > 1) { At(E->Spots[1].X, E->Spots[1].Y, 95.f, E->Spots[1].Z, 6.f); } } Next(); } }
+	else if (STEP(15)) { if (GS->RunTime > 17.f) { int32 Open = 0, N = 0; for (TActorIterator<AMazeMover> It(GetWorld()); It; ++It) { if (It->Kind == EMazeMoverKind::Door) { ++N; Open += It->Alpha > .99f; } } Log(TEXT("doors_open"), Open == N && N > 0, FString::Printf(TEXT("%d/%d"), Open, N)); if (const AMazeExit* E = AMazeExit::Main(this)) { if (E->Spots.Num() > 1) { At(E->Spots[1].X, E->Spots[1].Y, 95.f, E->Spots[1].Z, 6.f); } } Next(); } }
 	else if (STEP(16)) { if (TestClock > 4.f) { Shot(TEXT("06_corridor")); Log(TEXT("fps_corridor"), true, FString::SanitizeFloat(FpsN / FpsSum)); Next(); } }
 	else if (STEP(17)) { if (TestClock > .5f) { Quality(3, true); TestStep = 50; TestClock = 0.f; } }
 	else if (TestStep >= 50 && TestStep < 58)
@@ -705,14 +714,18 @@ void AMazePlayerController::SelfTest(float Dt)
 }
 
 // ---------------------------------------------------------------- bot: run with -MazeBot, plays the real route to the gate
+static FVector Stand(const UObject* Ctx, double X, double Y, float Up) { const FVector P(X, Y, 0.); return FVector(X, Y, AMazeFloor::At(Ctx, P) + Up); }
 void AMazePlayerController::BotDone() { if (bBot) { UE_LOG(LogMaze, Display, TEXT("BOT %s route %s in %.1f s"), Me() && Me()->bDead ? TEXT("CAUGHT") : TEXT("ESCAPED"), bBotB ? TEXT("B") : TEXT("A"), WonTime); Leave(); } }
 void AMazePlayerController::Bot(float Dt)
 {
 #if !UE_BUILD_SHIPPING
-	TestClock += Dt; AMazeCharacter* C = Cast<AMazeCharacter>(GetPawn()); AMazeGameState* GS = GetWorld()->GetGameState<AMazeGameState>(); AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); AMazeExit* E = Cast<AMazeExit>(UGameplayStatics::GetActorOfClass(this, AMazeExit::StaticClass())); if (!C || !GS || !E) { return; }
-	BotAxis = FVector2D::ZeroVector; bBotJump = false; const TArray<FVector>& Way = bBotB || bNetTest ? E->RouteB : E->Route;
+	TestClock += Dt; AMazeCharacter* C = Cast<AMazeCharacter>(GetPawn()); AMazeGameState* GS = GetWorld()->GetGameState<AMazeGameState>(); AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); AMazeExit* E = AMazeExit::Main(this); if (!C || !GS || !E) { return; }
+	BotAxis = FVector2D::ZeroVector; bBotJump = false; static const bool bHills = FParse::Param(FCommandLine::Get(), TEXT("Hills")); static TArray<FVector> Hills; static int32 HillBad = 0; static double HillT = 0., HillAir = 0., HillFar = 0.;
+	if (bHills && !Hills.Num()) { bool bBack = false; for (float Y = 24000.f; Y > -24100.f; Y -= 4000.f, bBack = !bBack) { for (float X = -24000.f; X < 24100.f; X += 2400.f) { Hills.Add(FVector(bBack ? -X : X, -Y, 0.f)); } } }
+	const TArray<FVector>& Way = bHills ? Hills : bBotB || bNetTest ? E->RouteB : E->Route;
 	if (bNetTest && (Screen != EMazeScreen::None || bWatching)) { return; }
 	if (Screen == EMazeScreen::Main) { if (TestClock > 6.f) { GM->FirstShiftAt = bBotB ? .5f : 1.e6f; GM->ShiftInterval = 1.e6f; Play(); } return; }
+	if (bHills && !Way.IsValidIndex(BotIdx)) { UE_LOG(LogMaze, Display, TEXT("HILLS DONE %d bad spots, %.0f s, %.0f m, in the air %.1f%%"), HillBad, HillT, HillFar / 100., 100. * HillAir / FMath::Max(HillT, 1.)); Leave(); BotIdx = 0; BotStuck = -1.e6f; return; }
 	if (!Way.IsValidIndex(BotIdx) && BotIdx < 900) { BotIdx = 900; }
 	const FVector L = C->GetActorLocation(); static float LastZ = 0.f; if (LastZ > -500.f && L.Z <= -500.f) { ++BotFalls; UE_LOG(LogMaze, Display, TEXT("BOT fell at waypoint %d phase %d"), BotIdx, BotPhase); BotPhase = 0; } LastZ = L.Z;
 	auto Go = [&](const FVector& T, float Near) { const FVector D = (T - L).GetSafeNormal2D(); SetControlRotation(FMath::RInterpTo(GetControlRotation(), D.Rotation(), Dt, 14.f)); BotAxis.Y = 1.f; return FVector::Dist2D(T, L) < Near; };
@@ -720,8 +733,20 @@ void AMazePlayerController::Bot(float Dt)
 	static float NetDelay = 0.f; if (bNetTest) { FParse::Value(FCommandLine::Get(), TEXT("NetDelay="), NetDelay); const float Q = FMath::Fmod(GS->RunTime, 9.f); bNetCrouch = Q > 6.f && Q < 7.f; bBotJump = Q > 2.f && Q < 2.05f; }
 	const float Hold = bNetTest ? 28.f + NetDelay : bBotB ? 26.f : 11.f; if (bNetTest && NetSeen != GS->RunId) { NetSeen = GS->RunId; BotIdx = 1; BotStuck = 0.f; }
 	if (GS->RunTime < Hold) { BotStuck = 0.f; return; }
+	if (bHills)
+	{
+		// Up hill and down dale: run at the next post, step round what is in the way, and say where that did not work.
+		static FVector Old = L; static float Slow = 0.f, Side = 0.f, Way2 = 1.f; const float Sp = FVector::Dist2D(L, Old) / FMath::Max(Dt, .001f); HillFar += FMath::Min(FVector::Dist2D(L, Old), 200.); Old = L; HillT += Dt; HillAir += C->GetCharacterMovement()->IsFalling() ? Dt : 0.f;
+		const float G = AMazeFloor::At(this, L), Feet = L.Z - C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(); if (Feet < G - 60.f) { ++HillBad; UE_LOG(LogMaze, Display, TEXT("HILLS FAIL under the ground at %s ground %.0f"), *L.ToString(), G); C->SetActorLocation(FVector(L.X, L.Y, G + 200.f), false, nullptr, ETeleportType::TeleportPhysics); }
+		if (Go(FVector(Way[BotIdx].X, Way[BotIdx].Y, 0.f), 260.f)) { ++BotIdx; BotStuck = 0.f; if (!Way.IsValidIndex(BotIdx)) { return; } }
+		Slow = Sp < 120.f ? Slow + Dt : 0.f; if (Slow > .35f && Side <= 0.f) { Side = 1.3f; Way2 = -Way2; } if (Side > 0.f) { Side -= Dt; BotAxis = FVector2D(Way2, Side > .65f ? -.5f : .7f); bBotJump = Side > .9f; }
+		if (BotStuck > 20.f) { ++HillBad; UE_LOG(LogMaze, Display, TEXT("HILLS FAIL stuck at %s on the way to %.0f %.0f"), *L.ToString(), Way[BotIdx].X, Way[BotIdx].Y); BotStuck = 0.f; const FVector N = Way[BotIdx]; C->SetActorLocation(FVector(N.X, N.Y, AMazeFloor::At(this, N) + 200.f), false, nullptr, ETeleportType::TeleportPhysics); ++BotIdx; }
+		return;
+	}
 	if (BotIdx >= 900) { Go(E->GetActorLocation(), 10.f); return; }
 	const FVector W = Way[BotIdx], P(W.X, W.Y, 0.f);
+	// Never walk in between plates that are about to shut.
+	if (const AMazePlates* Pl = AMazePlates::Get(this)) { int32 A, B; if (!AMazePlates::Between(L, A, B)) { const FVector Q = Way.IsValidIndex(BotIdx + 1) ? FVector(Way[BotIdx + 1].X, Way[BotIdx + 1].Y, 0.f) : P; if ((AMazePlates::Between(P, A, B) && !Pl->Good(P, 9.f)) || (FVector::Dist2D(P, L) < 300.f && !Pl->Good(Q, 9.f))) { BotStuck = 0.f; return; } } }
 	if (Go(P, 130.f)) { ++BotIdx; BotStuck = 0.f; }
 #endif
 }
@@ -742,7 +767,7 @@ void AMazePlayerController::Perf(float Dt)
 		if (Cmd[0] != TEXT('@')) { ConsoleCommand(Cmd); return; }
 		for (TActorIterator<AMazeInstances> It(GetWorld()); It; ++It) { const FString N = It->Instances->GetStaticMesh() ? It->Instances->GetStaticMesh()->GetName() : FString(); if (N.Contains(Cmd + 1) || (FString(Cmd + 1) == TEXT("Grass") && N.Contains(TEXT("Rubble")))) { It->Instances->SetVisibility(!It->Instances->IsVisible()); } }
 	};
-	TestClock += Dt; AMazeGameState* GS = GetWorld()->GetGameState<AMazeGameState>(); AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); const AMazeExit* E = Cast<AMazeExit>(UGameplayStatics::GetActorOfClass(this, AMazeExit::StaticClass())); ACharacter* C = Cast<ACharacter>(GetPawn()); if (!GS || !E || !C || !E->Spots.Num()) { return; }
+	TestClock += Dt; AMazeGameState* GS = GetWorld()->GetGameState<AMazeGameState>(); AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); const AMazeExit* E = AMazeExit::Main(this); ACharacter* C = Cast<ACharacter>(GetPawn()); if (!GS || !E || !C || !E->Spots.Num()) { return; }
 	const double Gpu = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
 	if (PerfStep == 0) { if (TestClock > 8.f) { GM->FirstShiftAt = 1.e6f; GM->AmbientEvery = 1.e6f; Play(); PerfStep = 1; TestClock = 0.f; } return; }
 	if (PerfStep == 1) { if (TestClock > 13.f) { PerfStep = 2; TestClock = 0.f; PerfSpot = 0; const FVector S = E->Spots[0]; C->SetActorLocation(FVector(S.X, S.Y, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(4.f, S.Z, 0.f)); } return; }
@@ -853,9 +878,9 @@ void AMazePlayerController::SkyTest(float Dt)
 	struct FLook { const TCHAR* Name; float Hour; bool bTorch; int32 Spot; float Pitch; bool bThird; bool bRun; };
 	static const FLook L[] = { { TEXT("0600"), 6.2f, false, 1, 8.f, false, false }, { TEXT("1200"), 12.f, false, 1, 8.f, false, false }, { TEXT("1730"), 17.4f, false, 1, 8.f, false, false }, { TEXT("1815"), 18.3f, false, 1, 8.f, false, false }, { TEXT("0000"), 0.f, false, 1, 8.f, false, false }, { TEXT("0000_torch"), 0.f, true, 1, -2.f, false, false }, { TEXT("0000_torch_run"), 0.f, true, 1, -4.f, false, true },
 		{ TEXT("0000_torch_down"), 0.f, true, 1, -45.f, false, false }, { TEXT("0000_third"), 0.f, true, 1, -4.f, true, false }, { TEXT("0000_side"), 0.f, true, 1, 0.f, true, false }, { TEXT("1200_side"), 12.f, true, 0, 0.f, true, false }, { TEXT("1200_torch"), 12.f, true, 0, -6.f, false, false }, { TEXT("0000_yard"), 0.f, false, 0, 52.f, false, false }, { TEXT("1815_yard"), 18.3f, false, 0, 20.f, false, false } };
-	static int32 I = -1; static float T = 0.f; static double Sum = 0; static int32 N = 0; static AActor* Spy = nullptr; T += Dt; AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); AMazeCharacter* C = Cast<AMazeCharacter>(GetPawn()); const AMazeExit* E = Cast<AMazeExit>(UGameplayStatics::GetActorOfClass(this, AMazeExit::StaticClass())); UMazeSettings* S = UMazeSettings::Get(); if (!GM || !C || !E || E->Spots.Num() < 2) { return; }
-	auto Set = [&]() { const FLook& K = L[I]; AMazeSky::ForceHour = K.Hour; const FVector P = E->Spots[K.Spot]; const float Yaw = K.Spot ? P.Z : 95.f; C->SetActorLocation(FVector(P.X, P.Y, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(K.Pitch, Yaw, 0.f)); C->SetActorRotation(FRotator(0.f, Yaw, 0.f)); C->FaceNow(); S->bThirdPerson = K.bThird; if (C->bTorch != K.bTorch) { C->ToggleTorch(); } if (K.bRun) { TestKey(EKeys::W, true); TestKey(EKeys::LeftShift, true); } const bool bSide = FString(K.Name).EndsWith(TEXT("side"));
-		if (bSide) { if (!Spy) { Spy = GetWorld()->SpawnActor<ACameraActor>(); if (ACameraActor* A = Cast<ACameraActor>(Spy)) { A->GetCameraComponent()->SetFieldOfView(42.f); A->GetCameraComponent()->bConstrainAspectRatio = false; } } const FVector D = FRotator(0.f, Yaw + 140.f, 0.f).Vector(); Spy->SetActorLocationAndRotation(FVector(P.X, P.Y, 110.f) - D * 330.f, D.Rotation()); SetViewTarget(Spy); } else { SetViewTarget(C); } T = 0.f; Sum = 0; N = 0; };
+	static int32 I = -1; static float T = 0.f; static double Sum = 0; static int32 N = 0; static AActor* Spy = nullptr; T += Dt; AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); AMazeCharacter* C = Cast<AMazeCharacter>(GetPawn()); const AMazeExit* E = AMazeExit::Main(this); UMazeSettings* S = UMazeSettings::Get(); if (!GM || !C || !E || E->Spots.Num() < 2) { return; }
+	auto Set = [&]() { const FLook& K = L[I]; AMazeSky::ForceHour = K.Hour; const FVector P = E->Spots[K.Spot]; const float Yaw = K.Spot ? P.Z : 95.f; C->SetActorLocation(Stand(this, P.X, P.Y, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(K.Pitch, Yaw, 0.f)); C->SetActorRotation(FRotator(0.f, Yaw, 0.f)); C->FaceNow(); S->bThirdPerson = K.bThird; if (C->bTorch != K.bTorch) { C->ToggleTorch(); } if (K.bRun) { TestKey(EKeys::W, true); TestKey(EKeys::LeftShift, true); } const bool bSide = FString(K.Name).EndsWith(TEXT("side"));
+		if (bSide) { if (!Spy) { Spy = GetWorld()->SpawnActor<ACameraActor>(); if (ACameraActor* A = Cast<ACameraActor>(Spy)) { A->GetCameraComponent()->SetFieldOfView(42.f); A->GetCameraComponent()->bConstrainAspectRatio = false; } } const FVector D = FRotator(0.f, Yaw + 140.f, 0.f).Vector(); Spy->SetActorLocationAndRotation(Stand(this, P.X, P.Y, 110.f) - D * 330.f, D.Rotation()); SetViewTarget(Spy); } else { SetViewTarget(C); } T = 0.f; Sum = 0; N = 0; };
 	if (I < 0) { if (Screen == EMazeScreen::Main) { if (T > 7.f) { GM->FirstShiftAt = 1.e6f; GM->AmbientEvery = 1.e6f; Play(); T = 0.f; } return; } if (T > 13.f) { I = 0; Set(); } return; }
 	if (T > 3.f) { Sum += Dt; ++N; } const float Len = L[I].bRun ? 1.2f : 5.f; if (T < Len) { return; }
 	if (T < Len + .5f) { static int32 Done = -1; if (Done != I) { Done = I; UE_LOG(LogMaze, Display, TEXT("SKY %s fps %.0f"), L[I].Name, N ? N / Sum : 0.); FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("SelfTest/sky_") + L[I].Name + TEXT(".png"), true, false); } return; }
@@ -869,27 +894,27 @@ void AMazePlayerController::JanTest(float Dt)
 {
 #if !UE_BUILD_SHIPPING
 	static int32 Stage = 0, Pose = 0, Shots = 0; static float T = 0.f; static AActor* Spy = nullptr; static double Sum = 0; static int32 N = 0; T += Dt; AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); AMazeGameState* GS = GetWorld()->GetGameState<AMazeGameState>(); AMazeCharacter* C = Cast<AMazeCharacter>(GetPawn()); if (!GM || !GS || !C || !GS->Janitor) { return; } AMazeJanitor* J = GS->Janitor;
-	const AMazeExit* E = Cast<AMazeExit>(UGameplayStatics::GetActorOfClass(this, AMazeExit::StaticClass())); auto Shot = [&](const FString& X) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("SelfTest/jan_") + X + TEXT(".png"), true, false); }; auto Log = [](const FString& X) { UE_LOG(LogMaze, Display, TEXT("JANTEST %s"), *X); };
+	const AMazeExit* E = AMazeExit::Main(this); auto Shot = [&](const FString& X) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("SelfTest/jan_") + X + TEXT(".png"), true, false); }; auto Log = [](const FString& X) { UE_LOG(LogMaze, Display, TEXT("JANTEST %s"), *X); };
 	auto Next = [&]() { ++Stage; T = 0.f; Shots = 0; Sum = 0; N = 0; };
 	struct FP { const TCHAR* Name; EJanitor S; float V; }; static const FP Ps[] = { { TEXT("idle"), EJanitor::Roam, 0.f }, { TEXT("walk"), EJanitor::Roam, 210.f }, { TEXT("run"), EJanitor::Chase, 700.f }, { TEXT("scream"), EJanitor::Scream, 0.f }, { TEXT("search"), EJanitor::Search, 0.f } };
 	if (Stage == 0) { if (Screen == EMazeScreen::Main && T > 7.f) { GM->FirstShiftAt = 1.e6f; GM->AmbientEvery = 1.e6f; GM->bJanitor = false; Play(); Next(); } return; }
-	if (Stage == 1) { if (T > 14.f) { J->Puppet = 1; Spy = GetWorld()->SpawnActor<ACameraActor>(); if (ACameraActor* A = Cast<ACameraActor>(Spy)) { A->GetCameraComponent()->SetFieldOfView(46.f); A->GetCameraComponent()->bConstrainAspectRatio = false; } C->SetActorLocation(FVector(-1500.f, -1500.f, 95.f), false, nullptr, ETeleportType::TeleportPhysics); Next(); Pose = -1; } return; }
+	if (Stage == 1) { if (T > 14.f) { J->Puppet = 1; Spy = GetWorld()->SpawnActor<ACameraActor>(); if (ACameraActor* A = Cast<ACameraActor>(Spy)) { A->GetCameraComponent()->SetFieldOfView(46.f); A->GetCameraComponent()->bConstrainAspectRatio = false; } C->SetActorLocation(Stand(this, -1500.f, -1500.f, 95.f), false, nullptr, ETeleportType::TeleportPhysics); Next(); Pose = -1; } return; }
 	if (Stage == 2)
 	{
-		if (Pose < 0 || T > 3.f) { if (Pose >= 0) { Log(FString::Printf(TEXT("%s fps %.0f speed %.0f"), Ps[Pose].Name, N / FMath::Max(Sum, .001), J->GetVelocity().Size2D())); } if (++Pose >= int32(UE_ARRAY_COUNT(Ps))) { Next(); return; } T = 0.f; Shots = 0; Sum = 0; N = 0; J->SetActorLocationAndRotation(FVector(-1300.f, 500.f, 102.f), FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics); if (Pose == 0) { J->Go(EJanitor::Away); } J->Go(EJanitor::Away); J->SetActorLocation(FVector(-1300.f, 500.f, 102.f), false, nullptr, ETeleportType::TeleportPhysics); J->Go(Ps[Pose].S); }
+		if (Pose < 0 || T > 3.f) { if (Pose >= 0) { Log(FString::Printf(TEXT("%s fps %.0f speed %.0f"), Ps[Pose].Name, N / FMath::Max(Sum, .001), J->GetVelocity().Size2D())); } if (++Pose >= int32(UE_ARRAY_COUNT(Ps))) { Next(); return; } T = 0.f; Shots = 0; Sum = 0; N = 0; J->SetActorLocationAndRotation(Stand(this, -1300.f, 500.f, 102.f), FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics); if (Pose == 0) { J->Go(EJanitor::Away); } J->Go(EJanitor::Away); J->SetActorLocation(Stand(this, -1300.f, 500.f, 102.f), false, nullptr, ETeleportType::TeleportPhysics); J->Go(Ps[Pose].S); }
 		Sum += Dt; ++N; const FP& K = Ps[Pose]; J->GetCharacterMovement()->MaxWalkSpeed = FMath::Max(K.V, 1.f); if (K.V > 0.f) { J->AddMovementInput(FVector::ForwardVector, 1.f); }
 		const FVector D = FRotator(0.f, 135.f, 0.f).Vector(), A = FVector(J->GetActorLocation().X, J->GetActorLocation().Y, 140.f) + J->GetActorForwardVector() * 50.f; Spy->SetActorLocationAndRotation(A - D * 560.f + FVector(0.f, 0.f, 40.f), D.Rotation() + FRotator(-4.f, 0.f, 0.f)); if (GetViewTarget() != Spy) { SetViewTarget(Spy); }
 		if (Shots < 4 && T > (K.S == EJanitor::Scream ? .3f : 1.2f) + Shots * (K.V > 400.f ? .16f : .32f)) { Shot(FString::Printf(TEXT("%s_%d"), K.Name, Shots)); ++Shots; } return;
 	}
 	if (Stage == 3)
 	{
-		if (Shots == 0) { SetViewTarget(C); const FVector P = E->Spots[1]; C->SetActorLocation(FVector(P.X, P.Y, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(0.f, P.Z + 60.f, 0.f)); J->SetActorLocation(FVector(P.X, P.Y, 102.f) + FRotator(0.f, P.Z, 0.f).Vector() * 170.f, false, nullptr, ETeleportType::TeleportPhysics); J->Victim = C; J->Puppet = -1; J->Go(EJanitor::Kill); Shots = 1; T = 0.f; }
+		if (Shots == 0) { SetViewTarget(C); const FVector P = E->Spots[1]; C->SetActorLocation(Stand(this, P.X, P.Y, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(0.f, P.Z + 60.f, 0.f)); J->SetActorLocation(Stand(this, P.X, P.Y, 102.f) + FRotator(0.f, P.Z, 0.f).Vector() * 170.f, false, nullptr, ETeleportType::TeleportPhysics); J->Victim = C; J->Puppet = -1; J->Go(EJanitor::Kill); Shots = 1; T = 0.f; }
 		static const float At[] = { .22f, .5f, .9f, 1.3f }; if (Shots >= 1 && Shots < 5 && T > At[Shots - 1]) { Shot(FString::Printf(TEXT("kill_%d"), Shots - 1)); ++Shots; }
 		if (Screen == EMazeScreen::Won && Shots == 5) { Shots = 6; T = 0.f; } if (Shots == 6 && T > 1.5f) { Shot(TEXT("dead")); Shots = 7; Log(FString::Printf(TEXT("dead screen ok, bDead %d"), Me()->bDead)); } if (Shots == 7 && T > 2.5f) { GM->bJanitor = true; J->ArriveAfter = 3.f; AMazeSky::ForceHour = 12.f; Play(); Next(); } if (T > 12.f) { Log(TEXT("FAIL no dead screen")); Leave(); } return;
 	}
 	if (Stage == 4)
 	{
-		if (Shots == 0 && GS->RunTime > 1.f) { const FVector P = E->Spots[2]; C->SetActorLocation(FVector(P.X, P.Y, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(0.f, P.Z, 0.f)); Shots = 1; }
+		if (Shots == 0 && GS->RunTime > 1.f) { const FVector P = E->Spots[2]; C->SetActorLocation(Stand(this, P.X, P.Y, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(0.f, P.Z, 0.f)); Shots = 1; }
 		if (AMazeSky::ForceHour == 12.f && GS->RunTime > 25.f) { Log(FString::Printf(TEXT("%s stayed away all day, state %d"), J->State == EJanitor::Away ? TEXT("ok") : TEXT("FAIL"), int32(J->State))); AMazeSky::ForceHour = 0.f; if (!C->bTorch) { C->ToggleTorch(); } }
 		static float NextLog = 0.f; if (GS->RunTime > NextLog) { NextLog = GS->RunTime + 5.f; Log(FString::Printf(TEXT("t %.0f state %d at %s dist %.0f fps %.0f"), GS->RunTime, int32(J->State), *J->GetActorLocation().ToCompactString(), FVector::Dist2D(J->GetActorLocation(), C->GetActorLocation()), 1.f / FMath::Max(Dt, .001f))); }
 		if (J->State == EJanitor::Scream && Shots == 1) { SetControlRotation((J->GetActorLocation() - C->GetActorLocation()).Rotation()); if (J->Since > .7f) { Shot(TEXT("hunt_scream")); Shots = 2; } } if (J->State == EJanitor::Chase && Shots == 2) { SetControlRotation((J->GetActorLocation() - C->GetActorLocation()).Rotation()); if (FVector::Dist2D(J->GetActorLocation(), C->GetActorLocation()) < 750.f) { Shot(TEXT("hunt_chase")); Shots = 3; } }
@@ -899,7 +924,7 @@ void AMazePlayerController::JanTest(float Dt)
 	{
 		// In the hut at the table when he turns up, then the sun rises on him.
 		const AMazeHut* H = AMazeHut::Get(this); if (!H) { Log(TEXT("FAIL no hut")); Leave(); return; }
-		if (Shots == 0 && GS->RunTime > 5.f) { const FVector O = H->GetActorLocation(); C->SetActorLocation(O + FVector(60.f, 60.f, 137.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator::ZeroRotator); if (J->State == EJanitor::Away) { J->Go(EJanitor::Roam); } J->SetActorLocation(FVector(700.f, 200.f, 102.f), false, nullptr, ETeleportType::TeleportPhysics); J->Prey = C; J->Go(EJanitor::Scream); Shots = 1; T = 0.f; }
+		if (Shots == 0 && GS->RunTime > 5.f) { const FVector O = H->GetActorLocation(); C->SetActorLocation(O + FVector(60.f, 60.f, 137.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator::ZeroRotator); if (J->State == EJanitor::Away) { J->Go(EJanitor::Roam); } J->SetActorLocation(Stand(this, 700.f, 200.f, 102.f), false, nullptr, ETeleportType::TeleportPhysics); J->Prey = C; J->Go(EJanitor::Scream); Shots = 1; T = 0.f; }
 		if (Shots == 1 && T > 1.f && J->State == EJanitor::Kill) { Log(FString::Printf(TEXT("ok came into the hut after %.1f s, at %s"), T, *J->GetActorLocation().ToCompactString())); Shot(TEXT("hut_kill")); Shots = 2; }
 		if (Shots == 1 && T > 25.f) { Log(FString::Printf(TEXT("FAIL never reached the hut, at %s state %d"), *J->GetActorLocation().ToCompactString(), int32(J->State))); Shots = 2; }
 		if (Shots == 2 && (Screen == EMazeScreen::Won || T > 30.f)) { AMazeSky::ForceHour = 0.f; Play(); Shots = 3; T = 0.f; return; }
@@ -983,7 +1008,7 @@ void AMazePlayerController::GripTest(float Dt)
 #if !UE_BUILD_SHIPPING
 	static int32 Stage = -2, V = 0, Cam = 0; static float T = 0.f; static AActor* Spy = nullptr; T += Dt; AMazeGameMode* GM = GetWorld()->GetAuthGameMode<AMazeGameMode>(); AMazeCharacter* C = Cast<AMazeCharacter>(GetPawn()); if (!GM || !C) { return; }
 	if (Stage == -2) { if (Screen == EMazeScreen::Main && T > 7.f) { GM->FirstShiftAt = 1.e6f; GM->AmbientEvery = 1.e6f; AMazeSky::ForceHour = 12.f; Play(); Stage = -1; T = 0.f; } return; }
-	if (Stage == -1) { if (T > 13.f) { Spy = GetWorld()->SpawnActor<ACameraActor>(); if (ACameraActor* A = Cast<ACameraActor>(Spy)) { A->GetCameraComponent()->SetFieldOfView(30.f); A->GetCameraComponent()->bConstrainAspectRatio = false; } C->SetActorLocation(FVector(0.f, -500.f, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(-4.f, 95.f, 0.f)); C->ToggleTorch(); Stage = 0; T = 0.f; } return; }
+	if (Stage == -1) { if (T > 13.f) { Spy = GetWorld()->SpawnActor<ACameraActor>(); if (ACameraActor* A = Cast<ACameraActor>(Spy)) { A->GetCameraComponent()->SetFieldOfView(30.f); A->GetCameraComponent()->bConstrainAspectRatio = false; } C->SetActorLocation(Stand(this, 0.f, -500.f, 95.f), false, nullptr, ETeleportType::TeleportPhysics); SetControlRotation(FRotator(-4.f, 95.f, 0.f)); C->ToggleTorch(); Stage = 0; T = 0.f; } return; }
 	FMazeGrip::Force = C->bFemaleNow ? &FMazeGrip::Try[V] : nullptr; if (UMazeAnim* A = C->Anim()) { A->SetBody(C->bFemaleNow); C->Torch->SetRelativeTransform(A->Hand.Torch); C->TorchOwn->SetRelativeTransform(A->Hand.Torch); } UMazeSettings::Get()->bThirdPerson = Cam > 0; const FVector H = C->GetMesh()->GetBoneLocation(TEXT("hand_r")), F = GetControlRotation().Vector(), R = FRotationMatrix(GetControlRotation()).GetUnitAxis(EAxis::Y);
 	if (Cam > 0) { const FVector D = Cam == 1 ? -R : Cam == 2 ? (F * .8f + R * .6f + FVector(0, 0, .1f)).GetSafeNormal() : (-F * .75f - R * .5f + FVector(0, 0, .45f)).GetSafeNormal(); Spy->SetActorLocationAndRotation(H + FVector(0, 0, 4.f) + D * 75.f, (-D).Rotation()); if (GetViewTarget() != Spy) { SetViewTarget(Spy); } } else if (GetViewTarget() != C) { SetViewTarget(C); }
 	static bool bShot = false; if (T > 1.4f && !bShot) { bShot = true; FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("SelfTest/grip_%s_%d_%d.png"), C->bFemaleNow ? TEXT("f") : TEXT("m"), V, Cam), true, false); }

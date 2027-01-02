@@ -67,6 +67,8 @@ public:
 	void Play2D(const TCHAR* Name, float Vol = 1.f, float Pitch = 1.f);
 	void PlayAt(const TCHAR* Name, const FVector& Where, float Vol, float Pitch, int32 Range);
 	float FxVol() const; float AmbVol() const;
+	/** The game steps back while somebody close enough to hear is talking. Inside is 0 out on the grass and 1 between the walls. */
+	float Duck = 1.f, Inside = 0.f;
 	/** Something heavy is moving here this frame. Drives the vibrating walls and floor, grit, dust and rattle. */
 	void AddShake(const FVector& Where, float Strength);
 	/** One hard impact. Felt as a single thud, not a camera shake. */

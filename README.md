@@ -1,4 +1,4 @@
-# Concrete Maze
+# TRIALS
 
 A huge concrete maze that shifts while you're inside it. Find the way out, alone or with friends.
 

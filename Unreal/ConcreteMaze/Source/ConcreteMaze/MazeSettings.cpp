@@ -33,7 +33,8 @@ void UMazeSettings::ApplyExtras()
 {
 	SetCVar(TEXT("r.MotionBlur.Amount"), bMotionBlur ? -1.f : 0.f);
 	SetCVar(TEXT("r.VolumetricFog"), bVolumetricFog ? 1.f : 0.f);
-	SetCVar(TEXT("r.Lumen.HardwareRayTracing"), bRayTracing ? 1.f : 0.f);
+	// With ray tracing off, nothing is kept ready for it either. Keeping it ready cost a seventh of the frame.
+	SetCVar(TEXT("r.RayTracing.Enable"), bRayTracing ? 1.f : 0.f); SetCVar(TEXT("r.Lumen.HardwareRayTracing"), bRayTracing ? 1.f : 0.f);
 	if (GEngine) { if (FAudioDeviceHandle Dev = GEngine->GetMainAudioDevice()) { Dev->SetTransientPrimaryVolume(VolMaster); } }
 	if (GEngine) { GEngine->DisplayGamma = 2.2f * Brightness; }
 }

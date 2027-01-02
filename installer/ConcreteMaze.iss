@@ -5,12 +5,12 @@
 #endif
 [Setup]
 AppId={{6E0D2C51-7B1C-4C55-9C6E-3F0B7A51D9A2}
-AppName=Concrete Maze
+AppName=TRIALS
 AppVersion={#AppVer}
 VersionInfoVersion={#AppVer}
 AppPublisher=Sam
-DefaultDirName={autopf}\Concrete Maze
-DefaultGroupName=Concrete Maze
+DefaultDirName={autopf}\TRIALS
+DefaultGroupName=TRIALS
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -21,7 +21,7 @@ OutputDir=output
 OutputBaseFilename=ConcreteMaze-Setup
 SetupIconFile=..\Unreal\ConcreteMaze\Build\Windows\Application.ico
 UninstallDisplayIcon={app}\ConcreteMaze.exe
-UninstallDisplayName=Concrete Maze
+UninstallDisplayName=TRIALS
 Compression=lzma2/fast
 SolidCompression=no
 WizardStyle=modern dark
@@ -32,11 +32,15 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 [Files]
 Source: "{#Src}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,Manifest_*.txt"
+[InstallDelete]
+; shortcuts from before the game was called TRIALS
+Type: files; Name: "{autoprograms}\Concrete Maze.lnk"
+Type: files; Name: "{autodesktop}\Concrete Maze.lnk"
 [Icons]
-Name: "{autoprograms}\Concrete Maze"; Filename: "{app}\ConcreteMaze.exe"
-Name: "{autodesktop}\Concrete Maze"; Filename: "{app}\ConcreteMaze.exe"; Tasks: desktopicon
+Name: "{autoprograms}\TRIALS"; Filename: "{app}\ConcreteMaze.exe"
+Name: "{autodesktop}\TRIALS"; Filename: "{app}\ConcreteMaze.exe"; Tasks: desktopicon
 [Run]
-Filename: "{app}\ConcreteMaze.exe"; Description: "{cm:LaunchProgram,Concrete Maze}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ConcreteMaze.exe"; Description: "{cm:LaunchProgram,TRIALS}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\ConcreteMaze.exe"; Flags: nowait runasoriginaluser skipifnotsilent; Check: IsUpdate
 [Code]
 function OpenProcess(Access: DWORD; Inherit: BOOL; Pid: DWORD): THandle; external 'OpenProcess@kernel32.dll stdcall';

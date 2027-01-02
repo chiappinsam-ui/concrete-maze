@@ -43,6 +43,8 @@ public:
 	UPROPERTY(config) bool bFemale;
 	UPROPERTY(config) bool bThirdPerson;
 	UPROPERTY(config) bool bFirstRunDone;
+	/** Goes up when the quality levels are tuned again, so old picks are looked at once more. */
+	UPROPERTY(config) int32 Tuned = 0;
 private:
 	void SetExtraDefaults();
 };

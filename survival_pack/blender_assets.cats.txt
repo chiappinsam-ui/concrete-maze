@@ -1,0 +1,10 @@
+VERSION 1
+
+110a49e5-14c2-55ea-9a46-ebe7c5c39bce:Survival Pack/Tools:Survival Pack-Tools
+75817a20-881f-51c2-bd27-b9b8dd33560d:Survival Pack/Medical:Survival Pack-Medical
+40bf4be8-6d5c-5569-949e-98b1c73e41ba:Survival Pack/Wood:Survival Pack-Wood
+2737ad56-1944-5788-9a2f-c6c3980607fe:Survival Pack/Trees:Survival Pack-Trees
+999472f4-285c-5334-a496-8eeedc23ed1b:Survival Pack/Fruit:Survival Pack-Fruit
+4e41a8e8-5457-5d6d-bfb1-d253476e42de:Survival Pack/Crops:Survival Pack-Crops
+3e714a79-3195-5415-b9ba-dca01d129061:Survival Pack/Plants:Survival Pack-Plants
+cf30c63a-1857-5218-8dd8-d5ea5ec30119:Survival Pack/Camp:Survival Pack-Camp

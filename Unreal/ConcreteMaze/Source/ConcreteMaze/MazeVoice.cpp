@@ -16,6 +16,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "AudioMixerBlueprintLibrary.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "VoiceModule.h"
 DEFINE_LOG_CATEGORY_STATIC(LogMazeVoice, Log, All);
@@ -23,7 +24,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogMazeVoice, Log, All);
 /** Filled by the sound card's own thread, emptied by the game. Brings any microphone down to 24 kHz mono. */
 struct FMazeMic
 {
-	FCriticalSection Lock; TArray<float> Out; double LastAt = 0.; int64 Count = 0; bool bSignal = false; int32 SrcRate = 0; float Z[4] = {}; float B0 = 0, B1 = 0, B2 = 0, A1 = 0, A2 = 0, Prev = 0.f; double Pos = 0.;
+	FCriticalSection Lock; TArray<float> Out; double LastAt = 0.; int64 Count = 0; bool bSignal = false; int32 SrcRate = 0; float Z[4] = {}; float B0 = 0, B1 = 0, B2 = 0, A1 = 0, A2 = 0, Prev = 0.f; double Pos = 0.; double Heard[8] = {}; int32 Use = 0;
 	void Push(const float* X, int32 N, int32 Ch, int32 R)
 	{
 		if (!X || N <= 0 || Ch <= 0 || R <= 0) { return; } FScopeLock L(&Lock); LastAt = FPlatformTime::Seconds(); Count += N;
@@ -32,10 +33,13 @@ struct FMazeMic
 			// Everything above what 24 kHz can hold has to go first, or it comes back as hiss.
 			SrcRate = R; Pos = 0.; FMemory::Memzero(Z); const double W = 2. * PI * FMath::Min(9500., R * .45) / R, Al = FMath::Sin(W) / 1.4142, C = FMath::Cos(W), A0 = 1. + Al; B0 = B2 = float((1. - C) * .5 / A0); B1 = float((1. - C) / A0); A1 = float(-2. * C / A0); A2 = float((1. - Al) / A0);
 		}
+		// Plenty of microphones turn up as two or more channels with a voice on only one. Listen to the loudest: averaging in the silent ones loses half the voice or more.
+		const int32 Chs = FMath::Min(Ch, 8); for (int32 K = 0; K < Chs; ++K) { double E = 0.; for (int32 I = 0; I < N; ++I) { const float V = X[I * Ch + K]; if (FMath::IsFinite(V)) { E += V * V; } } Heard[K] = Heard[K] * .98 + E / N; }
+		if (Use >= Chs) { Use = 0; } for (int32 K = 0; K < Chs; ++K) { if (Heard[K] > Heard[Use] * 2.) { Use = K; } }
 		const double Step = double(R) / UMazeVoice::Rate;
 		for (int32 I = 0; I < N; ++I)
 		{
-			float V = 0.f; for (int32 K = 0; K < Ch; ++K) { V += X[I * Ch + K]; } V /= Ch; if (!FMath::IsFinite(V)) { V = 0.f; } bSignal |= FMath::Abs(V) > 1.e-4f;
+			float V = X[I * Ch + Use]; if (!FMath::IsFinite(V)) { V = 0.f; } bSignal |= FMath::Abs(V) > 1.e-4f;
 			for (int32 K = 0; K < 2; ++K) { const float Y = B0 * V + Z[K * 2]; Z[K * 2] = B1 * V - A1 * Y + Z[K * 2 + 1]; Z[K * 2 + 1] = B2 * V - A2 * Y; V = Y; }
 			for (; Pos <= 1.; Pos += Step) { Out.Add(FMath::Lerp(Prev, V, float(Pos))); } Pos -= 1.; Prev = V;
 		}
@@ -43,12 +47,26 @@ struct FMazeMic
 	}
 };
 
+void FMazePolish::Run(float* F, int32 N, bool bVoice)
+{
+	constexpr float R = UMazeVoice::Rate; const float A = FMath::Pow(10.f, 5.f / 40.f), W = 2.f * PI * 2900.f / R, Al = FMath::Sin(W) / 1.4f, C = FMath::Cos(W), A0 = 1.f + Al / A;
+	const float B0 = (1.f + Al * A) / A0, B1 = -2.f * C / A0, B2 = (1.f - Al * A) / A0, D2 = (1.f - Al / A) / A0; auto Per = [](float Sec) { return 1.f - FMath::Exp(-1.f / (Sec * UMazeVoice::Rate)); };
+	const float Up = Per(.003f), Down = Per(.12f), Free = Per(.05f), Shut = Per(.06f), Open = Per(.008f); Hold = bVoice ? .28f : Hold - N / R; const float Want = Hold > 0.f ? 1.f : .06f;
+	for (int32 I = 0; I < N; ++I)
+	{
+		const float X = F[I]; float Y = B0 * X + B1 * X1 + B2 * X2 - B1 * Y1 - D2 * Y2; X2 = X1; X1 = X; Y2 = Y1; Y1 = Y; Floor += (Want - Floor) * (Want > Floor ? Open : Shut);
+		const float E = Y * Y; Env += (E - Env) * (E > Env ? Up : Down); const float Over = FMath::Max(0.f, 10.f * FMath::LogX(10.f, FMath::Max(Env, 1.e-9f)) + 27.f);
+		Y *= FMath::Pow(10.f, (16.5f - Over * .68f) / 20.f) * Floor; const float P = FMath::Abs(Y), T = P > .9f ? .9f / P : 1.f; Lim = T < Lim ? T : Lim + (T - Lim) * Free; F[I] = Y * Lim;
+	}
+}
+
 UMazeVoice* UMazeVoice::Get(const UObject* Ctx) { const UGameInstance* G = Ctx ? UGameplayStatics::GetGameInstance(Ctx) : nullptr; return G ? G->GetSubsystem<UMazeVoice>() : nullptr; }
 void UMazeVoice::Initialize(FSubsystemCollectionBase& C)
 {
 	Super::Initialize(C); Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UMazeVoice::Tick)); FWorldDelegates::OnWorldCleanup.AddUObject(this, &UMazeVoice::OnWorldGone);
 #if !UE_BUILD_SHIPPING
 	bTone = FParse::Param(FCommandLine::Get(), TEXT("VoiceTone")); bToneKey = FParse::Param(FCommandLine::Get(), TEXT("VoiceKey"));
+	FString Say; if (FParse::Value(FCommandLine::Get(), TEXT("VoiceSay="), Say)) { FFileHelper::LoadFileToArray(Said, *Say); UE_LOG(LogMazeVoice, Display, TEXT("VOICESAY %.1f s of speech"), Said.Num() / (2.f * Rate)); }
 #endif
 }
 void UMazeVoice::Deinitialize() { FTSTicker::GetCoreTicker().RemoveTicker(Ticker); FWorldDelegates::OnWorldCleanup.RemoveAll(this); CloseMic(); Clear(); Super::Deinitialize(); }
@@ -65,7 +83,7 @@ void UMazeVoice::OpenMic()
 	if (!S->MicDevice.IsEmpty()) { TArray<Audio::FCaptureDeviceInfo> D; Cap->GetCaptureDevicesAvailable(D); for (int32 I = 0; I < D.Num(); ++I) { if (D[I].DeviceName == S->MicDevice) { P.DeviceIndex = I; Got = D[I].DeviceName; break; } } }	// unplugged: use the default one
 	TSharedPtr<FMazeMic, ESPMode::ThreadSafe> M = Mic;
 	Audio::FOnAudioCaptureFunction Fn = [M](const void* X, int32 N, int32 Ch, int32 R, double, bool) { M->Push(static_cast<const float*>(X), N, Ch, R); };
-	if (Cap->OpenAudioCaptureStream(P, MoveTemp(Fn), 480) && Cap->StartStream()) { bOpenFail = false; UE_LOG(LogMazeVoice, Display, TEXT("microphone open: %s, %d Hz"), *Got, Cap->GetSampleRate()); }
+	if (Cap->OpenAudioCaptureStream(P, MoveTemp(Fn), 480) && Cap->StartStream()) { bOpenFail = false; UE_LOG(LogMazeVoice, Display, TEXT("microphone open: %s, %d Hz"), *Got, Cap->GetSampleRate()); Hum = -60.f; }
 	else { UE_LOG(LogMazeVoice, Warning, TEXT("couldn't open microphone: %s"), *Got); Cap.Reset(); Mic.Reset(); }
 }
 void UMazeVoice::CloseMic() { if (Cap) { if (Cap->IsStreamOpen()) { Cap->AbortStream(); } Cap.Reset(); UE_LOG(LogMazeVoice, Display, TEXT("microphone closed")); } Mic.Reset(); In.Reset(); Before.Reset(); bSending = false; Hold = MeterA = Gain = 0.f; }
@@ -89,7 +107,10 @@ bool UMazeVoice::Tick(float Dt)
 	if (Mic) { FScopeLock L(&Mic->Lock); In.Append(Mic->Out); Mic->Out.Reset(); }
 #if !UE_BUILD_SHIPPING
 	// Tests: something voice-like of a known loudness instead of a microphone.
-	if (bTone && bWant) { if (ToneAt <= 0.) { ToneAt = Now; } while (ToneAt < Now) { for (int32 I = 0; I < Frame; ++I) { TonePhase += 1.f / Rate; In.Add(.3f * FMath::Sin(2.f * PI * 220.f * TonePhase) * (.6f + .4f * FMath::Sin(2.f * PI * 3.f * TonePhase)) + .08f * FMath::Sin(2.f * PI * 1400.f * TonePhase)); } if (TonePhase > 1.f) { TonePhase -= 1.f; } ToneAt += double(Frame) / Rate; } }
+	if (bTone && bWant) { static const bool bFaint = FParse::Param(FCommandLine::Get(), TEXT("VoiceFaint")); if (ToneAt <= 0.) { ToneAt = Now; } while (Said.Num() > 1 && ToneAt < Now) { for (int32 I = 0; I < Frame; ++I) { In.Add(reinterpret_cast<const int16*>(Said.GetData())[SaidAt] / 32768.f); SaidAt = (SaidAt + 1) % (Said.Num() / 2); } ToneAt += double(Frame) / Rate; } while (ToneAt < Now) { for (int32 I = 0; I < Frame; ++I) { TonePhase += 1.f / Rate; In.Add(.3f * FMath::Sin(2.f * PI * 220.f * TonePhase) * (.6f + .4f * FMath::Sin(2.f * PI * 3.f * TonePhase)) + .08f * FMath::Sin(2.f * PI * 1400.f * TonePhase)); if (bFaint) { In.Last() = FMath::Fmod(ToneAt, 1.4) < .9 ? In.Last() * .0125f : .0001f * FMath::FRandRange(-1.f, 1.f); } } if (TonePhase > 1.f) { TonePhase -= 1.f; } ToneAt += double(Frame) / Rate; } }
+#endif
+#if !UE_BUILD_SHIPPING
+	if (bTest && Now > NextLog) { NextLog = Now + .5; UE_LOG(LogMazeVoice, Display, TEXT("VOICEMIC in %.1f dB out %.1f dB boost %.1f hum %.1f meter %.2f"), RawDb, OutDb, Boost, Hum, MeterA); }
 #endif
 	MeterA = FMath::Max(0.f, MeterA - Dt * .9f); if (In.Num() < Frame && Mic && Now - Mic->LastAt > .3) { bSending = false; }
 	while (In.Num() >= Frame) { TArray<float> F(In.GetData(), Frame); In.RemoveAt(0, Frame, EAllowShrinking::No); TakeFrame(F); }
@@ -110,7 +131,7 @@ bool UMazeVoice::Tick(float Dt)
 	}
 	if (bTone && bNet && Now > NextLog)
 	{
-		NextLog = Now + 2.; const APawn* Me = P->GetPawn(); FVector Ear; FRotator R; P->GetPlayerViewPoint(Ear, R); UE_LOG(LogMazeVoice, Display, TEXT("VOICE sent %d sending %d"), Sent, bSending);
+		NextLog = Now + 2.; const APawn* Me = P->GetPawn(); FVector Ear; FRotator R; P->GetPlayerViewPoint(Ear, R); UE_LOG(LogMazeVoice, Display, TEXT("VOICE sent %d sending %d mic %.1f dB sent at %.1f dB boost %.1f"), Sent, bSending, RawDb, OutDb, Boost);
 		for (const FMazeSpeaker& X : Speakers) { const APawn* T = X.Who->GetPawn(); UE_LOG(LogMazeVoice, Display, TEXT("VOICE from %s got %d lost %d dropped %d dry %d played %.1f s level %.3f queued %d ms playing %d flat %d apart %.0f ear %.0f"), *X.Who->GetPlayerName(), X.Got, X.Lost, X.Dropped, X.Dry, X.Wave ? (X.Fed - X.Wave->GetAvailableAudioByteCount()) / (2. * Rate) : 0., X.Level, X.Wave ? X.Wave->GetAvailableAudioByteCount() * 500 / Rate : 0, X.Comp && X.Comp->IsPlaying(), X.bFlat, T && Me ? FVector::Dist(T->GetActorLocation(), Me->GetActorLocation()) : -1.f, X.Comp ? FVector::Dist(X.Comp->GetComponentLocation(), Ear) : -1.f); }
 	}
 #endif
@@ -131,15 +152,20 @@ bool UMazeVoice::Tick(float Dt)
 void UMazeVoice::TakeFrame(TArray<float>& F)
 {
 	const UMazeSettings* S = UMazeSettings::Get(); const AMazePlayerController* P = PC(); float Sum = 0.f; const float K = FMath::Exp(-2.f * PI * 90.f / Rate);
-	// Desk thumps and mains hum out, then the volume, eased so it never clicks and rounded off so it never tears.
-	for (float& V : F) { const float Y = V - HpX + K * HpY; HpX = V; HpY = Y; V = Y * S->MicVolume; Sum += V * V; V = FMath::Abs(V) < .7f ? V : FMath::Sign(V) * (.7f + .3f * FMath::Tanh((FMath::Abs(V) - .7f) / .3f)); }
-	const float Rms = FMath::Sqrt(Sum / F.Num()), M = ToMeter(Rms), Len = float(Frame) / Rate; MeterA = FMath::Max(MeterA, M);
-	bool bTalk = false; if (S->VoiceMode == Open) { if (M > S->MicGate) { Hold = .45f; } else { Hold -= Len; } bTalk = Hold > .001f; } else if (S->VoiceMode == Push) { Hold = WantKey() ? .16f : Hold - Len; bTalk = Hold > .001f; } else { Hold = 0.f; } if (bTone && !bToneKey) { bTalk = true; }
+	// Desk thumps and mains hum out first.
+	for (float& V : F) { const float Y = V - HpX + K * HpY; HpX = V; HpY = Y; V = Y; Sum += V * V; }
+	// Then level it. Microphones differ by a factor of a hundred, so the gain follows how loud this person actually talks, only learns while they are talking, and leaves the hum of the room alone.
+	auto Db = [](float X) { return 20.f * FMath::LogX(10.f, FMath::Max(X, 1.e-6f)); }; const float Lvl = RawDb = Db(FMath::Sqrt(Sum / F.Num())); Hum = FMath::Min(-30.f, Hum + (Lvl < Hum ? (Lvl - Hum) * .3f : FMath::Min(Lvl - Hum, .04f)));
+	const bool bVoice = Lvl > Hum + 9.f && Lvl > -62.f; if (bVoice) { Talk += (Lvl - Talk) * (Lvl > Talk ? .35f : .06f); }
+	const float Aim = -19.f + FMath::Clamp(Db(FMath::Max(S->MicVolume, .01f)), -40.f, 4.f); Boost += FMath::Clamp(FMath::Clamp(Aim - Talk, -40.f, 34.f) - Boost, -3.f, .5f);
+	const float Now2 = FMath::Pow(10.f, Boost / 20.f), Was = Last; Last = Now2; Sum = 0.f; for (int32 I = 0; I < F.Num(); ++I) { F[I] *= FMath::Lerp(Was, Now2, float(I) / F.Num()); Sum += FMath::Square(FMath::Min(1.f, FMath::Abs(F[I]))); }
+	const float Rms = FMath::Sqrt(Sum / F.Num()), M = ToMeter(Rms), Len = float(Frame) / Rate; Polish.Run(F.GetData(), F.Num(), bVoice); float Sent2 = 0.f; for (const float V : F) { Sent2 += V * V; } OutDb = Db(FMath::Sqrt(Sent2 / F.Num())); MeterA = FMath::Max(MeterA, bVoice || S->VoiceMode != Open ? M : FMath::Min(M, S->MicGate * .95f));
+	bool bTalk = false; if (S->VoiceMode == Open) { if (bVoice && M > S->MicGate) { Hold = .45f; } else { Hold -= Len; } bTalk = Hold > .001f; } else if (S->VoiceMode == Push) { Hold = WantKey() ? .16f : Hold - Len; bTalk = Hold > .001f; } else { Hold = 0.f; } if (bTone && !bToneKey) { bTalk = true; }
 	const float To = bTalk ? 1.f : 0.f, From = Gain; TArray<int16> Raw; Raw.SetNumUninitialized(Frame); for (int32 I = 0; I < Frame; ++I) { Raw[I] = int16(FMath::Clamp(F[I], -1.f, 1.f) * 32767.f); }
 	if (bTest)
 	{
 		// Exactly what the others would get. Push to talk is left open here so it can be heard at all.
-		if (!Echo.Comp) { USoundWaveProcedural* Wv = nullptr; Echo.Comp = Make(Wv, true); Echo.Wave = Wv; } const float G = S->VoiceMode == Open && !bTalk ? 0.f : 1.f; TArray<int16> E = Raw; for (int16& V : E) { V = int16(V * G); } if (Echo.Comp) { Echo.Comp->SetVolumeMultiplier(FMath::Max(.001f, S->VolVoice)); } Feed(Echo, reinterpret_cast<const uint8*>(E.GetData()), E.Num() * 2); bSending = false; return;
+		if (!Echo.Comp) { USoundWaveProcedural* Wv = nullptr; Echo.Comp = Make(Wv, true); Echo.Wave = Wv; } const float G = S->VoiceMode == Open && !bTalk ? 0.f : 1.f; TArray<int16> E = Raw; for (int16& V : E) { V = int16(V * G); } if (Echo.Comp) { Echo.Comp->SetVolumeMultiplier(FMath::Max(.001f, S->VolVoice * 1.3f)); } Feed(Echo, reinterpret_cast<const uint8*>(E.GetData()), E.Num() * 2); bSending = false; return;
 	}
 	if (!P || P->GetNetMode() == NM_Standalone) { bSending = false; return; }
 	if (bTalk)
@@ -155,7 +181,7 @@ void UMazeVoice::TakeFrame(TArray<float>& F)
 void UMazeVoice::SendFrame(const TArray<int16>& Pcm)
 {
 	AMazePlayerController* P = PC(); if (!P) { return; }
-	if (!Enc) { Enc = FVoiceModule::Get().CreateVoiceEncoder(Rate, 1, EAudioEncodeHint::VoiceEncode_Voice); if (!Enc) { static bool bSaid = false; if (!bSaid) { bSaid = true; UE_LOG(LogMazeVoice, Error, TEXT("no voice encoder")); } return; } Enc->SetBitrate(28000); }
+	if (!Enc) { Enc = FVoiceModule::Get().CreateVoiceEncoder(Rate, 1, EAudioEncodeHint::VoiceEncode_Voice); if (!Enc) { static bool bSaid = false; if (!bSaid) { bSaid = true; UE_LOG(LogMazeVoice, Error, TEXT("no voice encoder")); } return; } Enc->SetBitrate(48000); Enc->SetComplexity(10); }	// left alone, the engine encodes at nearly its lowest quality
 	uint8 Buf[1024]; uint32 N = sizeof(Buf) - 1; Enc->Encode(reinterpret_cast<const uint8*>(Pcm.GetData()), Pcm.Num() * 2, Buf + 1, N); if (!N || N > 600) { return; } Buf[0] = Seq++; ++Sent; P->ServerVoice(TArray<uint8>(Buf, N + 1));
 }
 
@@ -164,9 +190,9 @@ USoundAttenuation* UMazeVoice::Atten()
 {
 	if (!Att)
 	{
-		Att = NewObject<USoundAttenuation>(this); FSoundAttenuationSettings& A = Att->Attenuation; A.bAttenuate = true; A.bSpatialize = true; A.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound; A.dBAttenuationAtMax = -42.f; A.AttenuationShapeExtents = FVector(260.f); A.FalloffDistance = Reach - 260.f; A.NonSpatializedRadiusStart = 90.f; A.NonSpatializedRadiusEnd = 30.f;
+		Att = NewObject<USoundAttenuation>(this); FSoundAttenuationSettings& A = Att->Attenuation; A.bAttenuate = true; A.bSpatialize = true; A.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound; A.dBAttenuationAtMax = -19.f; A.AttenuationShapeExtents = FVector(900.f); A.FalloffDistance = Reach - 900.f; A.NonSpatializedRadiusStart = 90.f; A.NonSpatializedRadiusEnd = 30.f;
 		// Far away and round corners a voice goes dull before it goes quiet.
-		A.bAttenuateWithLPF = true; A.LPFRadiusMin = 900.f; A.LPFRadiusMax = Reach; A.LPFFrequencyAtMin = 20000.f; A.LPFFrequencyAtMax = 1500.f; A.bEnableOcclusion = true; A.OcclusionTraceChannel = ECC_Camera; A.OcclusionLowPassFilterFrequency = 1300.f; A.OcclusionVolumeAttenuation = .5f; A.OcclusionInterpolationTime = .2f; A.bUseComplexCollisionForOcclusion = false;
+		A.bAttenuateWithLPF = true; A.LPFRadiusMin = 2000.f; A.LPFRadiusMax = Reach; A.LPFFrequencyAtMin = 20000.f; A.LPFFrequencyAtMax = 4000.f; A.bEnableOcclusion = true; A.OcclusionTraceChannel = ECC_Camera; A.OcclusionLowPassFilterFrequency = 2800.f; A.OcclusionVolumeAttenuation = .7f; A.OcclusionInterpolationTime = .2f; A.bUseComplexCollisionForOcclusion = false;
 	}
 	return Att;
 }
@@ -184,7 +210,7 @@ void UMazeVoice::Place(FMazeSpeaker& S)
 	const bool bFlat = !GS->bRunning || (S.Who->bOut && Me->bOut); if (S.Comp && S.bFlat != bFlat) { S.Comp->Stop(); S.Comp->DestroyComponent(); S.Comp = nullptr; S.Wave = nullptr; S.bGoing = false; S.Wait.Reset(); }
 	if (!S.Comp) { USoundWaveProcedural* Wv = nullptr; S.bFlat = bFlat; S.Comp = Make(Wv, bFlat); S.Wave = Wv; if (!S.Comp) { return; } }
 	const APawn* T = S.Who->GetPawn(); if (!bFlat && T) { S.Comp->SetWorldLocation(T->GetPawnViewLocation()); }
-	S.Comp->SetVolumeMultiplier(FMath::Max(.001f, G->VolVoice * 1.6f)); if (!S.Comp->IsPlaying()) { S.Comp->Play(); }
+	S.Comp->SetVolumeMultiplier(FMath::Max(.001f, G->VolVoice * 1.3f)); if (!S.Comp->IsPlaying()) { S.Comp->Play(); }
 }
 void UMazeVoice::Feed(FMazeSpeaker& S, const uint8* Pcm, int32 Bytes)
 {

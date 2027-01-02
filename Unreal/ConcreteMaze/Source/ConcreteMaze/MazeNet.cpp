@@ -22,6 +22,10 @@
 #include "SocketSubsystem.h"
 #include "IPAddress.h"
 #include "Sound/SoundAttenuation.h"
+#include "Sound/SoundWave.h"
+#include "AudioMixerBlueprintLibrary.h"
+#include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
+#include "MazeVoice.h"
 #include "Sound/SoundBase.h"
 DEFINE_LOG_CATEGORY_STATIC(LogMazeNet, Log, All);
 static const TCHAR* MazeMap = TEXT("/Game/Maze/Maps/Maze"); static const FName HostKey(TEXT("MAZEHOST"));
@@ -114,21 +118,43 @@ TArray<AMazePlayerState*> AMazeGameState::Ranking() const
 	TArray<AMazePlayerState*> R; for (APlayerState* P : PlayerArray) { if (AMazePlayerState* M = Cast<AMazePlayerState>(P)) { R.Add(M); } }
 	R.Sort([](const AMazePlayerState& A, const AMazePlayerState& B) { const int32 X = A.bDead ? 2 : A.bOut ? 0 : 1, Y = B.bDead ? 2 : B.bOut ? 0 : 1; return X != Y ? X < Y : X == 0 ? A.OutTime < B.OutTime : X == 2 ? A.OutTime > B.OutTime : A.GetPlayerId() < B.GetPlayerId(); }); return R;
 }
+static void Ceiling(const UObject* Ctx);
 void AMazeGameState::BeginPlay()
 {
 	Super::BeginPlay();
 	if (UMazeNet* N = UMazeNet::Get(this)) { N->bBusy = false; if (GetNetMode() != NM_Standalone) { N->Notice.Reset(); } }	// arrived
 	Ambience = GetWorld()->SpawnActor<AMazeAmbience>(); Sky = GetWorld()->SpawnActor<AMazeSky>();
+	Ceiling(this);
 	auto Loop = [this](const TCHAR* N) { UAudioComponent* C = UGameplayStatics::CreateSound2D(this, Snd(N), 1.f, 1.f, 0.f, nullptr, false, false); if (C) { C->bIsUISound = true; C->SetVolumeMultiplier(.001f); C->Play(FMath::FRand() * 4.f); } return C; };
 	Wind = Loop(TEXT("SW_Wind_Loop")); Drone = Loop(TEXT("SW_Drone_Loop")); Rattle = Loop(TEXT("SW_Rattle_Loop"));
 	ShakeMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Maze/Materials/MPC_Shake.MPC_Shake"));
 	for (TActorIterator<AMazeMover> It(GetWorld()); It; ++It) { Movers.Add(*It); }
 }
+/** How far each recording is turned down, in dB. They were all made as loud as they would go; this is the mix. Measured with scripts/loud.py against a voice at talking distance, which sits about 10 dB over everything but a scream. First match wins. */
+static float Trim(const FString& N)
+{
+	static const TPair<const TCHAR*, float> Mix[] = {
+		{ TEXT("SW_Wind"), -14.5f }, { TEXT("SW_Drone"), -9.f }, { TEXT("SW_Distant"), -10.f }, { TEXT("SW_Rattle"), -2.f }, { TEXT("SW_FallRush"), -5.f },
+		{ TEXT("SW_Step_Concrete"), -6.5f }, { TEXT("SW_Step_Grass"), -4.5f }, { TEXT("SW_Touch_Concrete"), -7.f }, { TEXT("SW_Touch_Grass"), -5.f }, { TEXT("SW_Land"), -12.f }, { TEXT("SW_PitImpact"), -8.f },
+		{ TEXT("SW_DoorGrind"), -9.f }, { TEXT("SW_WallGrind"), -8.f }, { TEXT("SW_DoorUnlock"), -13.f }, { TEXT("SW_WallStop"), -8.5f }, { TEXT("SW_Platform_Loop"), -6.5f }, { TEXT("SW_Platform_Stop"), -5.5f }, { TEXT("SW_Shift_Warning"), -12.f }, { TEXT("SW_Escaped"), -9.f },
+		{ TEXT("SW_Jan_Scream"), -5.f }, { TEXT("SW_Jan_Sting"), -6.f }, { TEXT("SW_Jan_Lunge"), -6.5f }, { TEXT("SW_Jan_Growl"), -7.f }, { TEXT("SW_Jan_Moan"), -8.f }, { TEXT("SW_Jan_Lost"), -8.f }, { TEXT("SW_Jan_Kill"), -6.f }, { TEXT("SW_Jan_Crack"), -5.f }, { TEXT("SW_Jan_Hand"), -7.f }, { TEXT("SW_Jan_Breath"), -12.f }, { TEXT("SW_Jan_Chase"), -11.f }, { TEXT("SW_Heart"), -10.f },
+		{ TEXT("SW_Spi_Screech"), -7.f }, { TEXT("SW_Spi_Lunge"), -7.f }, { TEXT("SW_Spi_Step"), -7.f }, { TEXT("SW_Spi_Ram"), -6.f }, { TEXT("SW_Spi_Hiss"), -3.f }, { TEXT("SW_Spi_Rage"), -8.f }, { TEXT("SW_Spi_Scrape"), -8.f }, { TEXT("SW_Spi_Kill"), -7.f }, { TEXT("SW_Spi_"), -6.5f },
+		{ TEXT("SW_UI_Select"), -17.f }, { TEXT("SW_UI_Back"), -6.f }, { TEXT("SW_It_"), -7.f }, { TEXT("SW_Clack"), -4.f }, { TEXT("SW_Stone"), -3.f },
+	};
+	for (const TPair<const TCHAR*, float>& M : Mix) { if (N.StartsWith(M.Key)) { return M.Value; } } return 0.f;
+}
+/** Nothing that happens all at once may crackle or hurt: the loudest peaks are caught on the way to the speakers. */
+static void Ceiling(const UObject* Ctx)
+{
+	static TWeakObjectPtr<USubmixEffectDynamicsProcessorPreset> Was; if (!GEngine || !GEngine->GetMainAudioDevice()) { return; } UAudioMixerBlueprintLibrary::ClearMasterSubmixEffects(Ctx); USubmixEffectDynamicsProcessorPreset* P = Was.Get(); if (!P) { P = NewObject<USubmixEffectDynamicsProcessorPreset>(GetTransientPackage()); P->AddToRoot(); Was = P; }
+	FSubmixEffectDynamicsProcessorSettings S; S.DynamicsProcessorType = ESubmixEffectDynamicsProcessorType::Limiter; S.PeakMode = ESubmixEffectDynamicsPeakMode::Peak; S.LinkMode = ESubmixEffectDynamicsChannelLinkMode::Peak; S.ThresholdDb = -3.f; S.KneeBandwidthDb = 4.f; S.LookAheadMsec = 4.f; S.AttackTimeMsec = 2.f; S.ReleaseTimeMsec = 140.f; S.bAnalogMode = 0; S.bBypass = 0; S.bKeyAudition = 0;
+	P->SetSettings(S); UAudioMixerBlueprintLibrary::AddMasterSubmixEffect(Ctx, P);
+}
 USoundBase* AMazeGameState::Snd(const TCHAR* Name)
 {
 	if (TObjectPtr<USoundBase>* F = Bank.Find(Name)) { return *F; }
 	USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Maze/Audio/%s.%s"), Name, Name)); if (!S) { UE_LOG(LogMazeNet, Warning, TEXT("missing sound %s"), Name); }
-	Bank.Add(Name, S); return S;
+	if (USoundWave* Wv = Cast<USoundWave>(S)) { Wv->Volume = FMath::Pow(10.f, Trim(Name) / 20.f); } Bank.Add(Name, S); return S;
 }
 USoundAttenuation* AMazeGameState::Atten(int32 Range)
 {
@@ -140,8 +166,8 @@ USoundAttenuation* AMazeGameState::Atten(int32 Range)
 	}
 	return A;
 }
-float AMazeGameState::FxVol() const { const UMazeSettings* S = UMazeSettings::Get(); return S ? S->VolEffects : 1.f; }
-float AMazeGameState::AmbVol() const { const UMazeSettings* S = UMazeSettings::Get(); return S ? S->VolAmbience : 1.f; }
+float AMazeGameState::FxVol() const { const UMazeSettings* S = UMazeSettings::Get(); return (S ? S->VolEffects : 1.f) * Duck; }
+float AMazeGameState::AmbVol() const { const UMazeSettings* S = UMazeSettings::Get(); return (S ? S->VolAmbience : 1.f) * Duck; }
 void AMazeGameState::Play2D(const TCHAR* Name, float Vol, float Pitch) { if (USoundBase* S = Snd(Name)) { UGameplayStatics::PlaySound2D(this, S, FMath::Max(.001f, Vol * FxVol()), Pitch); } }
 void AMazeGameState::PlayAt(const TCHAR* Name, const FVector& Where, float Vol, float Pitch, int32 Range) { if (USoundBase* S = Snd(Name)) { UGameplayStatics::PlaySoundAtLocation(this, S, Where, FMath::Max(.001f, Vol * FxVol()), Pitch, 0.f, Atten(Range)); } }
 void AMazeGameState::AddShake(const FVector& Where, float Strength) { FShake K; K.P = Where; K.S = Strength; Pulses.Add(K); }
@@ -169,10 +195,17 @@ void AMazeGameState::Tick(float Dt)
 {
 	Super::Tick(Dt); UpdateShake(Dt); if (bRunning) { RunTime = FMath::Max(0.f, float(Now() - RunStart)); }
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector Eye = FVector::ZeroVector; FRotator R; if (PC) { PC->GetPlayerViewPoint(Eye, R); } const float T = GetWorld()->GetTimeSeconds();
-	if (Wind) { Wind->SetVolumeMultiplier(FMath::Max(.001f, AmbVol() * (.42f + .16f * FMath::Sin(T * .23f) + .08f * FMath::Sin(T * .61f)))); }
-	if (Drone) { Drone->SetVolumeMultiplier(FMath::Max(.001f, AmbVol() * (bRunning ? .30f : .22f))); }
+	// Out on the grass it is still. The wind lives between the walls and comes up as you walk in.
+	const float Deep = FMath::SmoothStep(25600.f, 27600.f, float(FMath::Max(FMath::Abs(Eye.X), FMath::Abs(Eye.Y)))); Inside = FMath::FInterpTo(Inside, Deep, Dt, 1.2f);
+	{
+		float Talk = 0.f; const UMazeVoice* Vo = UMazeVoice::Get(this); const AMazePlayerController* Mine = Cast<AMazePlayerController>(PC); const APlayerState* Me = Mine ? Mine->PlayerState.Get() : nullptr;
+		for (const APlayerState* Ps : PlayerArray) { const AMazePlayerState* M = Cast<AMazePlayerState>(Ps); if (!Vo || !M || M == Me || Vo->Talking(M) <= 0.f) { continue; } const APawn* Pw = M->GetPawn(); const float D = bRunning && Pw ? float(FVector::Dist(Eye, Pw->GetActorLocation())) : 0.f; Talk = FMath::Max(Talk, 1.f - FMath::SmoothStep(2200.f, 4000.f, D)); }
+		Duck = FMath::FInterpTo(Duck, 1.f - .5f * Talk, Dt, Talk > 0.f ? 10.f : 1.8f);
+	}
+	if (Wind) { Wind->SetVolumeMultiplier(FMath::Max(.001f, AmbVol() * (.05f + .95f * Inside) * (.42f + .16f * FMath::Sin(T * .23f) + .08f * FMath::Sin(T * .61f)))); }
+	if (Drone) { Drone->SetVolumeMultiplier(FMath::Max(.001f, AmbVol() * (.15f + .85f * Inside) * (bRunning ? .30f : .22f))); }
 	NextDistant -= Dt;
-	if (NextDistant < 0.f && PC) { NextDistant = FMath::FRandRange(13.f, 32.f); const FVector2D D = FVector2D(FMath::VRand()).GetSafeNormal() * 2600.f; if (USoundBase* S = Snd(*FString::Printf(TEXT("SW_Distant_%d"), FMath::RandRange(1, 5)))) { UGameplayStatics::PlaySoundAtLocation(this, S, Eye + FVector(D, 600.f), FMath::Max(.001f, AmbVol() * .8f), FMath::FRandRange(.8f, 1.1f), 0.f, Atten(1)); } }
+	if (NextDistant < 0.f && PC) { NextDistant = FMath::FRandRange(13.f, 32.f); const FVector2D D = FVector2D(FMath::VRand()).GetSafeNormal() * 2600.f; if (USoundBase* S = Snd(*FString::Printf(TEXT("SW_Distant_%d"), FMath::RandRange(1, 5)))) { UGameplayStatics::PlaySoundAtLocation(this, S, Eye + FVector(D, 600.f), FMath::Max(.001f, AmbVol() * (.35f + .45f * Inside)), FMath::FRandRange(.8f, 1.1f), 0.f, Atten(1)); } }
 	if (bRunning) { return; }
 	// Waiting at the doors: they heave against their locks now and then.
 	NextStrain -= Dt; StrainClock += Dt; if (NextStrain < 0.f) { NextStrain = FMath::FRandRange(8.f, 14.f); StrainClock = 0.f; Play2D(TEXT("SW_DoorUnlock"), .4f, .8f); }

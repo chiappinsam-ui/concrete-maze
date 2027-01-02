@@ -6,6 +6,14 @@
 class AMazePlayerController; class AMazePlayerState; class UAudioComponent; class USoundAttenuation; class USoundWaveProcedural; class IVoiceDecoder; class IVoiceEncoder; struct FMazeMic;
 namespace Audio { class FAudioCapture; }
 
+/** Makes a voice easy to hear: a lift where the consonants are, loud and soft words brought together, hiss turned down between words, and a ceiling so nothing crackles. */
+struct FMazePolish
+{
+	void Run(float* F, int32 N, bool bVoice);
+private:
+	float X1 = 0.f, X2 = 0.f, Y1 = 0.f, Y2 = 0.f, Env = 0.f, Lim = 1.f, Floor = 1.f, Hold = 0.f;
+};
+
 /** One other player's voice coming out of their head. */
 USTRUCT()
 struct FMazeSpeaker
@@ -53,5 +61,8 @@ private:
 	TSharedPtr<Audio::FAudioCapture> Cap; TSharedPtr<FMazeMic, ESPMode::ThreadSafe> Mic; FString OpenName; double OpenedAt = 0., RetryAt = 0.; TSharedPtr<IVoiceEncoder> Enc; bool bTone = false, bToneKey = false; double ToneAt = 0.; float TonePhase = 0.f;
 	TArray<float> In; TArray<TArray<int16>> Before; bool bSending = false, bTest = false, bOpenFail = false; float MeterA = 0.f, Hold = 0.f, HpX = 0.f, HpY = 0.f, Gain = 0.f; uint8 Seq = 0; int32 Sent = 0; double NextLog = 0., RecAt = 0., NextPos = 0.; int32 RecStage = 0;
 	UPROPERTY() TArray<FMazeSpeaker> Speakers; UPROPERTY() FMazeSpeaker Echo; UPROPERTY() TObjectPtr<USoundAttenuation> Att;
+	/** Everybody is brought to the same loudness, whatever their microphone does. Decibels: the room's hum, how loud this person talks, what is being added, and the last gain used. */
+	float Hum = -60.f, Talk = -38.f, Boost = 19.f, Last = 8.9f, RawDb = -90.f, OutDb = -90.f;
+	FMazePolish Polish; TArray<uint8> Said; int32 SaidAt = 0;
 	FTSTicker::FDelegateHandle Ticker;
 };

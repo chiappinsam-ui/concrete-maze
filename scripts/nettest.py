@@ -6,8 +6,8 @@ def one(case):
   ps=[]
   for k,c in enumerate(case['players']):
       time.sleep(c.get('wait',0)); ini=B+'/scripts/net_%s.ini'%c['name']
-      open(ini,'w').write('[/Script/ConcreteMaze.MazeSettings]\nbFirstRunDone=True\nPlayerName=%s\nRenderScale=50.0\nResolutionSizeX=960\nResolutionSizeY=540\nLastUserConfirmedResolutionSizeX=960\nLastUserConfirmedResolutionSizeY=540\nFullscreenMode=2\nLastConfirmedFullscreenMode=2\nVersion=5\nFrameRateLimit=60.0\n[ScalabilityGroups]\nsg.ResolutionQuality=50\nsg.ViewDistanceQuality=1\nsg.AntiAliasingQuality=1\nsg.ShadowQuality=1\nsg.GlobalIlluminationQuality=1\nsg.ReflectionQuality=1\nsg.PostProcessQuality=1\nsg.TextureQuality=1\nsg.EffectsQuality=1\nsg.FoliageQuality=1\nsg.ShadingQuality=1\n'%c['name'])
-      a=[X,U,'-game','-MazeNet='+c['role'],'-NetName='+c['name'],'-windowed','-ResX=960','-ResY=540','-WinX=%d'%(40+980*(k%2)),'-WinY=%d'%(60+580*(k//2)),'-nosound','-nosplash','-unattended','-GameUserSettingsINI='+ini,'-abslog=%s/scripts/net_%s.log'%(B,c['name'])]+c.get('args',[])
+      open(ini,'w').write('[/Script/ConcreteMaze.MazeSettings]\nbFirstRunDone=True\nTuned=2\nPlayerName=%s\nRenderScale=50.0\nResolutionSizeX=960\nResolutionSizeY=540\nLastUserConfirmedResolutionSizeX=960\nLastUserConfirmedResolutionSizeY=540\nFullscreenMode=2\nLastConfirmedFullscreenMode=2\nVersion=5\nFrameRateLimit=30.0\n[ScalabilityGroups]\nsg.ResolutionQuality=50\nsg.ViewDistanceQuality=1\nsg.AntiAliasingQuality=1\nsg.ShadowQuality=1\nsg.GlobalIlluminationQuality=1\nsg.ReflectionQuality=1\nsg.PostProcessQuality=1\nsg.TextureQuality=1\nsg.EffectsQuality=1\nsg.FoliageQuality=1\nsg.ShadingQuality=1\n'%c['name'])
+      a=[X,U,'-game','-MazeNet='+c['role'],'-NetName='+c['name'],'-windowed','-ResX=960','-ResY=540','-WinX=%d'%(40+980*(k%2)),'-WinY=%d'%(60+580*(k//2)),'-nosound','-RenderOffscreen','-nosplash','-unattended','-GameUserSettingsINI='+ini,'-abslog=%s/scripts/net_%s.log'%(B,c['name'])]+c.get('args',[])
       if c.get('headless'): a+=['-nullrhi']
       ps.append(subprocess.Popen(a))
   open(B+'/scripts/net_pids.json','w').write(json.dumps([p.pid for p in ps]))

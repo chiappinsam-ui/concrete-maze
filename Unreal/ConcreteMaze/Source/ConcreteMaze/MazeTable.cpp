@@ -28,7 +28,7 @@
 #include "Rendering/DrawElements.h"
 #include "UnrealClient.h"
 DEFINE_LOG_CATEGORY_STATIC(LogMazeTable, Log, All);
-static const FVector HutAt(1200.f, -1200.f, 0.f), MapMiddle(0.f, -185.f, 82.f);	// the middle of a cell, so the Janitor's way in stays open; the map from there
+static const FVector HutAt(3600.f, -13200.f, 0.f), MapMiddle(0.f, -185.f, 82.f);	// the middle of a cell, so the Janitor's way in stays open; the map from there
 static constexpr float TableHalf = 101.f;
 static uint32 Dice(int32 Slot, uint32 K) { return FCrc::MemCrc32(&Slot, sizeof(Slot), K); }
 static FString ClackName(bool bPut) { return bPut ? FString::Printf(TEXT("SW_Clack_%d"), FMath::RandRange(1, 4)) : FString::Printf(TEXT("SW_Clack_Lift_%d"), FMath::RandRange(1, 2)); }
@@ -67,7 +67,7 @@ FVector AMazeTable::Middle() const { return GetActorTransform().TransformPositio
 void AMazeTable::BeginPlay()
 {
 	Super::BeginPlay();
-	Hut->SetStaticMesh(Mesh(TEXT("SM_Hut"))); Ground->SetStaticMesh(Mesh(TEXT("SM_HutFloor"))); Top->SetStaticMesh(Mesh(TEXT("SM_MapTable"))); Yard->SetStaticMesh(Mesh(TEXT("SM_MapYard"))); Lantern->SetStaticMesh(Mesh(TEXT("SM_HutLantern")));
+	Hut->SetStaticMesh(Mesh(TEXT("SM_Hut"))); Ground->SetStaticMesh(Mesh(TEXT("SM_HutFloor"))); Top->SetStaticMesh(Mesh(TEXT("SM_MapTable"))); Yard->SetStaticMesh(Mesh(TEXT("SM_MapYard"))); if (UStaticMesh* Pl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"))) { Yard->SetStaticMesh(Pl); Yard->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Maze/TwigHut/M_MapField.M_MapField"))); Yard->SetRelativeScale3D(FVector((2 * Yd + 1) * Cell / 100.f, (2 * Yd + 1) * Cell / 100.f, 1.f)); Yard->SetRelativeLocation(MapMiddle + FVector(0.f, 0.f, .12f)); } Lantern->SetStaticMesh(Mesh(TEXT("SM_HutLantern")));
 	for (int32 K = 0; K < Kinds; ++K) { Piles[K]->SetStaticMesh(Mesh(KindMesh(K))); }
 	MowGrass(); if (HasAuthority()) { Load(); } bDirty = true;
 }
@@ -103,19 +103,19 @@ FVector2D AMazeTable::Spot(int32 Slot, float& Yaw)
 }
 bool AMazeTable::Locked(int32 Slot)
 {
-	constexpr int32 A = N / 2 - 1, B = N / 2 + 1; auto In = [](int32 V, int32 Lo, int32 Hi) { return V >= Lo && V <= Hi; };
+	constexpr int32 A = N / 2 - AMazeTable::Yd, B = N / 2 + AMazeTable::Yd; auto In = [](int32 V, int32 Lo, int32 Hi) { return V >= Lo && V <= Hi; };
 	if (Slot < 0 || Slot >= Total) { return true; }
-	if (Slot < Lines) { const int32 I = Slot % N, J = Slot / N; return J == 0 || J == N || (In(I, A, B) && In(J, A, B + 1)); }
-	if (Slot < 2 * Lines) { const int32 S = Slot - Lines, I = S % (N + 1), J = S / (N + 1); return I == 0 || I == N || (In(I, A, B + 1) && In(J, A, B)); }
+	if (Slot < Lines) { const int32 I = Slot % N, J = Slot / N; return In(I, A, B) && In(J, A, B + 1); }
+	if (Slot < 2 * Lines) { const int32 S = Slot - Lines, I = S % (N + 1), J = S / (N + 1); return In(I, A, B + 1) && In(J, A, B); }
 	const int32 S = Slot - 2 * Lines; return In(S % N, A, B) && In(S / N, A, B);
 }
 EMazePiece AMazeTable::Shown(int32 Slot) const { if (const FMine* M = Mine.Find(Slot)) { return M->P; } return Kept(Slot); }
 int32 AMazeTable::Count(EMazePiece P) const { int32 C = 0; for (int32 S = 0; S < Total; ++S) { C += Shown(S) == P; } return C; }
 void AMazeTable::Predict(int32 Slot, EMazePiece P) { FMine& M = Mine.FindOrAdd(Slot); M.P = P; M.Until = GetWorld()->GetTimeSeconds() + 1.5; bDirty = true; }
-void AMazeTable::Apply(const TArray<uint16>& Moves)
+void AMazeTable::Apply(const TArray<uint32>& Moves)
 {
 	if (!HasAuthority()) { return; } bool bAny = false;
-	for (const uint16 M : Moves) { const int32 S = M & 4095; const EMazePiece P = EMazePiece(M >> 12); if (Locked(S) || P >= EMazePiece::Count || !Fits(S, P) || Kept(S) == P) { continue; } Put(S, P); bAny = true; }
+	for (const uint32 M : Moves) { const int32 S = M & 65535; const EMazePiece P = EMazePiece(M >> 16); if (Locked(S) || P >= EMazePiece::Count || !Fits(S, P) || Kept(S) == P) { continue; } Put(S, P); bAny = true; }
 	if (bAny) { bDirty = true; SaveIn = 2.f; ForceNetUpdate(); }
 }
 void AMazeTable::OnRep_Slots() { bDirty = true; }
@@ -129,7 +129,7 @@ FTransform AMazeTable::Pose(int32 Slot, EMazePiece P, float Drop) const
 	// Set down by hand: never quite straight, never the same way round twice.
 	float Yaw; const FVector2D S = Spot(Slot, Yaw); auto Rnd = [Slot](uint32 K) { return float(Dice(Slot, K) % 2001) / 1000.f - 1.f; }; const bool bW = IsWall(Slot);
 	Yaw += bW ? (Dice(Slot, 2) & 1 ? 180.f : 0.f) + Rnd(3) * 2.2f : P == EMazePiece::Exit ? Rnd(3) * 25.f : Rnd(3) * 180.f; const float Off = bW ? .10f : .35f;
-	return FTransform(FRotator(Drop * Rnd(6) * 9.f, Yaw, Drop * Rnd(7) * 9.f), FVector(S.X + Rnd(4) * Off, S.Y + Rnd(5) * Off, .05f + Drop * 2.6f), FVector(bW ? 1.f : 1.15f));
+	return FTransform(FRotator(Drop * Rnd(6) * 9.f, Yaw, Drop * Rnd(7) * 9.f), FVector(S.X + Rnd(4) * Off, S.Y + Rnd(5) * Off, .05f + Drop * 2.6f), FVector((bW ? 1.f : 1.25f) * Small, Small * (bW ? 1.f : 1.25f), Small * 1.25f));
 }
 void AMazeTable::Clack(int32 Slot, bool bPut)
 {
@@ -148,11 +148,11 @@ void AMazeTable::Changed()
 }
 void AMazeTable::Rebuild()
 {
-	TArray<FTransform> X[Kinds];
+	TArray<FTransform> X[Kinds]; constexpr int32 Lo = N / 2 - Yd, Hi = N / 2 + Yd; for (int32 I = Lo; I <= Hi; ++I) { for (const int32 S : { WallX(I, Lo), WallX(I, Hi + 1), WallY(Lo, I), WallY(Hi + 1, I) }) { if (I != N / 2) { X[KindOf(EMazePiece::Wall, S)].Add(Pose(S, EMazePiece::Wall, 0.f)); } } }	// the yard, four ways out
 	for (int32 S = 0; S < Total; ++S) { const EMazePiece P = EMazePiece(Drawn[S]); if (P == EMazePiece::None) { continue; } const int32 K = KindOf(P, S); FDrop* D = Drops.Find(S); if (D) { D->Kind = K; D->Index = X[K].Num(); } X[K].Add(Pose(S, P, D ? FMath::Square(1.f - FMath::Min(D->Age / .11f, 1.f)) : 0.f)); }
 	for (int32 K = 0; K < Kinds; ++K)
 	{
-		UInstancedStaticMeshComponent* C = Piles[K]; if (C->GetInstanceCount() == X[K].Num() && X[K].Num()) { C->BatchUpdateInstancesTransforms(0, X[K], false, true, true); }
+		UInstancedStaticMeshComponent* C = Piles[K]; if (C->GetInstanceCount() == X[K].Num() && X[K].Num()) { C->BatchUpdateInstancesTransforms(0, X[K], false, false, true); }
 		else { C->ClearInstances(); if (X[K].Num()) { C->AddInstances(X[K], false, false); } }
 	}
 }
@@ -160,7 +160,7 @@ void AMazeTable::TickDrops(float Dt)
 {
 	for (auto It = Drops.CreateIterator(); It; ++It)
 	{
-		FDrop& D = It.Value(); D.Age += FMath::Min(Dt, .05f); const float A = FMath::Min(D.Age / .11f, 1.f); if (Piles[D.Kind]->IsValidInstance(D.Index)) { Piles[D.Kind]->UpdateInstanceTransform(D.Index, Pose(It.Key(), EMazePiece(Drawn[It.Key()]), 1.f - A * A), false, true, true); } if (A >= 1.f) { It.RemoveCurrent(); }
+		FDrop& D = It.Value(); D.Age += FMath::Min(Dt, .05f); const float A = FMath::Min(D.Age / .11f, 1.f); if (Piles[D.Kind]->IsValidInstance(D.Index)) { Piles[D.Kind]->UpdateInstanceTransform(D.Index, Pose(It.Key(), EMazePiece(Drawn[It.Key()]), 1.f - A * A), false, false, true); } if (A >= 1.f) { It.RemoveCurrent(); }
 	}
 }
 void AMazeTable::Tick(float Dt)
@@ -204,8 +204,8 @@ AMazePlayerController* AMazeHand::PC() const { return Cast<AMazePlayerController
 AMazeHand* AMazeHand::Of(const APlayerController* P) { if (P) { for (TActorIterator<AMazeHand> It(P->GetWorld()); It; ++It) { if (It->GetOwner() == P) { return *It; } } } return nullptr; }
 bool AMazeHand::Busy(const APlayerController* P) { const AMazeHand* H = Of(P); return H && H->bOn; }
 void AMazeHand::EndPlay(const EEndPlayReason::Type Reason) { if (Hud && HudWorld.IsValid()) { if (UGameViewportClient* V = HudWorld->GetGameViewport()) { V->RemoveViewportWidgetContent(Hud.ToSharedRef()); } } Hud.Reset(); Super::EndPlay(Reason); }
-bool AMazeHand::ServerMoves_Validate(const TArray<uint16>& Moves) { return Moves.Num() <= 512; }
-void AMazeHand::ServerMoves_Implementation(const TArray<uint16>& Moves)
+bool AMazeHand::ServerMoves_Validate(const TArray<uint32>& Moves) { return Moves.Num() <= 512; }
+void AMazeHand::ServerMoves_Implementation(const TArray<uint32>& Moves)
 {
 	const AMazePlayerController* P = PC(); AMazeTable* T = AMazeTable::Get(this); const AMazeGameState* G = GetWorld()->GetGameState<AMazeGameState>(); if (P && T && G && G->bRunning && T->Near(P->GetPawn(), 240.f)) { T->Apply(Moves); }
 }
@@ -260,8 +260,8 @@ void AMazeHand::Stroke(const FVector2D& From, const FVector2D& To)
 }
 void AMazeHand::Rub(const FVector2D& From, const FVector2D& To)
 {
-	const int32 K = FMath::Max(1, FMath::CeilToInt(FVector2D::Distance(From, To) / 1.5f));
-	for (int32 I = 0; I <= K; ++I) { const FVector2D Q = FMath::Lerp(From, To, double(I) / K); const int32 W = AMazeTable::SlotAt(Q, true); if (W >= 0) { float Yaw; const FVector2D D = Q - AMazeTable::Spot(W, Yaw); if (FMath::Abs(Yaw > 45.f ? D.X : D.Y) < 1.9f) { Do(W, EMazePiece::None); } } const int32 S = AMazeTable::SlotAt(Q, false); if (S >= 0) { float Yaw; if (FVector2D::Distance(Q, AMazeTable::Spot(S, Yaw)) < 2.6f) { Do(S, EMazePiece::None); } } }
+	const int32 K = FMath::Max(1, FMath::CeilToInt(FVector2D::Distance(From, To) / (1.5f * AMazeTable::Small)));
+	for (int32 I = 0; I <= K; ++I) { const FVector2D Q = FMath::Lerp(From, To, double(I) / K); const int32 W = AMazeTable::SlotAt(Q, true); if (W >= 0) { float Yaw; const FVector2D D = Q - AMazeTable::Spot(W, Yaw); if (FMath::Abs(Yaw > 45.f ? D.X : D.Y) < 1.9f * AMazeTable::Small) { Do(W, EMazePiece::None); } } const int32 S = AMazeTable::SlotAt(Q, false); if (S >= 0) { float Yaw; if (FVector2D::Distance(Q, AMazeTable::Spot(S, Yaw)) < 2.6f * AMazeTable::Small) { Do(S, EMazePiece::None); } } }
 }
 void AMazeHand::Undo()
 {
@@ -273,7 +273,7 @@ void AMazeHand::Sweep()
 }
 void AMazeHand::Flush(bool bNow)
 {
-	if (!Out.Num() || (!bNow && SendIn > 0.f)) { return; } SendIn = .06f; for (int32 I = 0; I < Out.Num(); I += 400) { ServerMoves(TArray<uint16>(Out.GetData() + I, FMath::Min(400, Out.Num() - I))); } Out.Reset();
+	if (!Out.Num() || (!bNow && SendIn > 0.f)) { return; } SendIn = .06f; for (int32 I = 0; I < Out.Num(); I += 400) { ServerMoves(TArray<uint32>(Out.GetData() + I, FMath::Min(400, Out.Num() - I))); } Out.Reset();
 }
 void AMazeHand::Ghost(float Dt)
 {
@@ -290,7 +290,7 @@ void AMazeHand::Work(float Dt)
 	static const bool bTest = FString(FCommandLine::Get()).Contains(TEXT("-MazeTwig")); float MX = 0.f, MY = 0.f; P->GetInputMouseDelta(MX, MY); if (bTest) { MX = MY = 0.f; } auto Stick = [P](const FKey& K) { const float V = P->GetInputAnalogKeyState(K); return FMath::Abs(V) < .18f ? 0.f : V * FMath::Abs(V); };
 	const float Slow = FMath::Lerp(.35f, 1.f, Zoom), Mouse = 1.5f * (S ? S->MouseSensitivity : 1.f) * Slow, Keys = 85.f * Slow * Dt;
 	Cur.X += MX * Mouse + (Held2(EKeys::D) - Held2(EKeys::A) + Stick(EKeys::Gamepad_LeftX)) * Keys; Cur.Y -= MY * Mouse + (Held2(EKeys::W) - Held2(EKeys::S) + Stick(EKeys::Gamepad_LeftY)) * Keys; Cur.X = FMath::Clamp(Cur.X, -AMazeTable::Half - 1., AMazeTable::Half + 1.); Cur.Y = FMath::Clamp(Cur.Y, -AMazeTable::Half - 1., AMazeTable::Half + 1.);
-	const float Wheel = (Hit(EKeys::MouseScrollUp) ? 1.f : 0.f) - (Hit(EKeys::MouseScrollDown) ? 1.f : 0.f) + (Stick(EKeys::Gamepad_RightY)) * Dt * 7.f; if (Wheel != 0.f) { const float Old = Zoom; Zoom = FMath::Clamp(Zoom * FMath::Pow(.84f, Wheel), .30f, 1.f); CamAt = Cur + (CamAt - Cur) * (Zoom / Old); }
+	const float Wheel = (Hit(EKeys::MouseScrollUp) ? 1.f : 0.f) - (Hit(EKeys::MouseScrollDown) ? 1.f : 0.f) + (Stick(EKeys::Gamepad_RightY)) * Dt * 7.f; if (Wheel != 0.f) { const float Old = Zoom; Zoom = FMath::Clamp(Zoom * FMath::Pow(.84f, Wheel), .09f, 1.f); CamAt = Cur + (CamAt - Cur) * (Zoom / Old); }
 	// Which piece
 	static const FKey Num[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five }; constexpr int32 Many = int32(EMazePiece::Count) - 1; int32 Pick = int32(Piece) - 1; for (int32 I = 0; I < Many; ++I) { if (Hit(Num[I])) { Pick = I; } } if (Hit(EKeys::Q) || Hit(EKeys::Gamepad_RightShoulder)) { Pick = (Pick + 1) % Many; } if (Hit(EKeys::Gamepad_LeftShoulder)) { Pick = (Pick + Many - 1) % Many; }
 	if (Pick != int32(Piece) - 1) { Piece = EMazePiece(Pick + 1); bDown = false; if (AMazeGameState* G = GetWorld()->GetGameState<AMazeGameState>()) { G->Play2D(TEXT("SW_UI_Tick"), .5f); } }
@@ -367,23 +367,23 @@ void UMazeTableTest::Solo(float Dt)
 	case 1: if (T > 6.f) { At(O + FVector(420.f, 700.f, 95.f), -90.f, 0.f); Look(O + FVector(-430.f, 720.f, 175.f), O + FVector(20.f, -60.f, 140.f), 62.f); Next(); } break;
 	case 2: Snap(TEXT("01_outside"), 4.f); if (T > 4.6f)
 		{
-			FHitResult R; FCollisionQueryParams Q(NAME_None, false, C); const bool bWay = !W->SweepSingleByChannel(R, FVector(1200.f, 0.f, 105.f), FVector(1200.f, -1200.f, 105.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(50.f), Q); Check(TEXT("janitor_finds_the_door"), bWay, bWay ? TEXT("") : R.ImpactPoint.ToString());
-			const bool bFit = !W->SweepSingleByChannel(R, FVector(1200.f, -600.f, 106.f), FVector(1200.f, -1215.f, 106.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(52.f, 100.f), Q); Check(TEXT("janitor_fits"), bFit, bFit ? TEXT("") : R.ImpactPoint.ToString());
-			Check(TEXT("walls_hide_you"), W->LineTraceSingleByChannel(R, FVector(300.f, -1200.f, 150.f), FVector(1200.f, -1240.f, 150.f), ECC_Camera, Q)); At(O + FVector(0.f, 330.f, 95.f), -90.f, -5.f); P->SetViewTarget(C); Next();
+			FHitResult R; FCollisionQueryParams Q(NAME_None, false, C); const bool bWay = !W->SweepSingleByChannel(R, O + FVector(0.f, 900.f, 105.f), O + FVector(0.f, 0.f, 105.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(50.f), Q); Check(TEXT("janitor_finds_the_door"), bWay, bWay ? TEXT("") : R.ImpactPoint.ToString());
+			const bool bFit = !W->SweepSingleByChannel(R, O + FVector(0.f, 600.f, 106.f), O + FVector(0.f, -15.f, 106.f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(52.f, 100.f), Q); Check(TEXT("janitor_fits"), bFit, bFit ? TEXT("") : R.ImpactPoint.ToString());
+			Check(TEXT("walls_hide_you"), W->LineTraceSingleByChannel(R, O + FVector(-900.f, 0.f, 150.f), O + FVector(0.f, -40.f, 150.f), ECC_Camera, Q)); At(O + FVector(0.f, 330.f, 95.f), -90.f, -5.f); P->SetViewTarget(C); Next();
 		} break;
 	case 3: Snap(TEXT("02_doorway"), 3.f); if (T > 3.6f) { Check(TEXT("no_prompt_outside"), H->Prompt <= 0.f); Key(EKeys::W, true); Next(); } break;
-	case 4: if (T > 1.6f) { Key(EKeys::W, false); Check(TEXT("walk_in_to_the_table"), C->GetActorLocation().Y < -1190.f && C->GetActorLocation().Y > -1260.f, C->GetActorLocation().ToString()); P->SetControlRotation(FRotator(-28.f, -90.f, 0.f)); Next(); } break;
+	case 4: if (T > 1.6f) { Key(EKeys::W, false); Check(TEXT("walk_in_to_the_table"), C->GetActorLocation().Y < O.Y + 10.f && C->GetActorLocation().Y > O.Y - 60.f, C->GetActorLocation().ToString()); P->SetControlRotation(FRotator(-28.f, -90.f, 0.f)); Next(); } break;
 	case 5: Snap(TEXT("03_table"), 1.8f); if (T > 2.4f) { Check(TEXT("prompt"), H->Prompt > .9f); Stood = C->GetActorLocation(); Key(EKeys::E, true); Next(); } break;
 	case 6: if (T > .1f) { Key(EKeys::E, false); } if (T > 1.f) { Check(TEXT("lean_over"), H->bOn && P->GetViewTarget() == H->Cam); Key(EKeys::R, true); Next(); } break;	// start from an empty table
-	case 7: if (T > 1.5f) { Key(EKeys::R, false); int32 Left = 0; for (int32 S = 0; S < AMazeTable::Total; ++S) { Left += B->Shown(S) != EMazePiece::None; } Check(TEXT("clear"), Left == 0, FString::FromInt(Left)); H->Past.Reset(); H->Cur = Mid(AMazeTable::WallX(5, 8)) + FVector2D(.6, -.9); Next(); } break;
+	case 7: if (T > 1.5f) { Key(EKeys::R, false); int32 Left = 0; for (int32 S = 0; S < AMazeTable::Total; ++S) { Left += B->Shown(S) != EMazePiece::None; } Check(TEXT("clear"), Left == 0, FString::FromInt(Left)); H->Past.Reset(); H->Cur = Mid(AMazeTable::WallX(5, 8)) + FVector2D(.6, -.9) * double(AMazeTable::Small); Next(); } break;
 	case 8: if (T > .15f) { Key(EKeys::LeftMouseButton, true); Next(); } break;
 	case 9: if (T > .15f) { Key(EKeys::LeftMouseButton, false); Check(TEXT("place"), B->Kept(AMazeTable::WallX(5, 8)) == EMazePiece::Wall && B->Count(EMazePiece::Wall) == 1); H->Cur = Mid(AMazeTable::WallX(3, 4)); Next(); } break;
-	case 10: if (T > .1f && !bShot) { bShot = true; Key(EKeys::LeftMouseButton, true); T = .1f; } if (bShot) { const float A = (T - .2f) * 2.f; H->Cur = A < 1.f ? FMath::Lerp(Mid(AMazeTable::WallX(3, 4)), FVector2D(9 * 6. - 93., 4 * 6. - 93.), FMath::Clamp(A, 0.f, 1.f)) : FMath::Lerp(FVector2D(9 * 6. - 93., 4 * 6. - 93.), FVector2D(9 * 6. - 93., 9 * 6. - 93.), FMath::Clamp(A - 1.f, 0.f, 1.f)); }
+	case 10: if (T > .1f && !bShot) { bShot = true; Key(EKeys::LeftMouseButton, true); T = .1f; } if (bShot) { const float A = (T - .2f) * 2.f; H->Cur = A < 1.f ? FMath::Lerp(Mid(AMazeTable::WallX(3, 4)), FVector2D(9. * AMazeTable::Cell - AMazeTable::Half, 4. * AMazeTable::Cell - AMazeTable::Half), FMath::Clamp(A, 0.f, 1.f)) : FMath::Lerp(FVector2D(9. * AMazeTable::Cell - AMazeTable::Half, 4. * AMazeTable::Cell - AMazeTable::Half), FVector2D(9. * AMazeTable::Cell - AMazeTable::Half, 9. * AMazeTable::Cell - AMazeTable::Half), FMath::Clamp(A - 1.f, 0.f, 1.f)); }
 		if (T > 1.6f) { Key(EKeys::LeftMouseButton, false); int32 Ok = 0; for (int32 K = 3; K < 9; ++K) { Ok += B->Kept(AMazeTable::WallX(K, 4)) == EMazePiece::Wall; } for (int32 K = 4; K < 9; ++K) { Ok += B->Kept(AMazeTable::WallY(9, K)) == EMazePiece::Wall; } Check(TEXT("drag_round_a_corner"), Ok == 11 && B->Count(EMazePiece::Wall) == 12, FString::Printf(TEXT("%d of 11, %d down"), Ok, B->Count(EMazePiece::Wall))); Next(); } break;
 	case 11: if (T > .1f) { Key(EKeys::Z, true); Next(); } break;
 	case 12: if (T > .15f) { Key(EKeys::Z, false); Check(TEXT("undo_whole_run"), B->Count(EMazePiece::Wall) == 1, FString::FromInt(B->Count(EMazePiece::Wall))); H->Cur = Mid(AMazeTable::WallX(5, 8)); Next(); } break;
 	case 13: if (T > .1f) { Key(EKeys::LeftMouseButton, true); Next(); } break;
-	case 14: if (T > .1f) { Key(EKeys::LeftMouseButton, false); Check(TEXT("click_again_lifts"), B->Count(EMazePiece::Wall) == 0); H->Cur = Mid(AMazeTable::WallX(15, 14)); Next(); } break;
+	case 14: if (T > .1f) { Key(EKeys::LeftMouseButton, false); Check(TEXT("click_again_lifts"), B->Count(EMazePiece::Wall) == 0); H->Cur = Mid(AMazeTable::WallX(60, 60)); Next(); } break;
 	case 15: if (T > .1f) { Key(EKeys::LeftMouseButton, true); Next(); } break;
 	case 16: if (T > .1f) { Key(EKeys::LeftMouseButton, false); Check(TEXT("yard_is_fixed"), B->Count(EMazePiece::Wall) == 0); Had = 2; Next(); } break;
 	case 17: { static const FKey K[] = { EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five }; const int32 I = Had - 2; if (T > .05f && T < .1f) { Key(K[I], true); } if (T > .15f && !bShot) { bShot = true; Key(K[I], false); H->Cur = Mid(I ? AMazeTable::CellSlot(20 + I * 2, 20) : AMazeTable::WallY(20, 20)); } if (T > .25f) { Key(EKeys::LeftMouseButton, true); Next(); } break; }
@@ -392,9 +392,9 @@ void UMazeTableTest::Solo(float Dt)
 	case 20:
 		{
 			// Lay out the real maze, walls that move as twigs, and see that the way through is a way through on the table too.
-			TArray<uint16> M; const AMazeExit* E = Cast<AMazeExit>(UGameplayStatics::GetActorOfClass(this, AMazeExit::StaticClass())); auto World = [](const FVector2D& Q) { return FVector(Q * 200., 300.); }; for (int32 S = 0; S < AMazeTable::Lines * 2; ++S) { if (AMazeTable::Locked(S)) { continue; } float Yaw; const FVector A = World(AMazeTable::Spot(S, Yaw)), D = FRotator(0.f, Yaw + 90.f, 0.f).Vector() * 330.f; FHitResult R; if (W->LineTraceSingleByChannel(R, A - D, A + D, ECC_Camera)) { M.Add(AMazeTable::Pack(S, Cast<AMazeMover>(R.GetActor()) ? EMazePiece::Moving : EMazePiece::Wall)); } }
-			B->Apply(M); int32 Shut = 0, Steps = 0; for (int32 I = 3; E && I < E->Route.Num(); ++I) { const FVector2D U = (FVector2D(E->Route[I - 1]) + FVector2D(E->Route[I])) * .5 / 200.; ++Steps; Shut += B->Kept(AMazeTable::SlotAt(U, true)) != EMazePiece::None; } Check(TEXT("table_matches_maze"), Steps > 50 && Shut == 0 && M.Num() > 700, FString::Printf(TEXT("%d pieces, %d of %d steps blocked"), M.Num(), Shut, Steps));
-			M.Reset(); for (int32 I = 2; E && I < FMath::Min(26, E->Route.Num()); ++I) { M.Add(AMazeTable::Pack(AMazeTable::SlotAt(FVector2D(E->Route[I]) / 200., false), EMazePiece::Trail)); } M.Add(AMazeTable::Pack(AMazeTable::CellSlot(24, 9), EMazePiece::Danger)); M.Add(AMazeTable::Pack(AMazeTable::CellSlot(8, 21), EMazePiece::Danger)); if (E) { M.Add(AMazeTable::Pack(AMazeTable::SlotAt(FVector2D(E->Route.Last()) / 200., false), EMazePiece::Exit)); } B->Apply(M); H->Cur = FVector2D(31., 17.); Key(EKeys::One, true); Next();
+			TArray<uint32> M; AMazeExit* Ex = AMazeExit::Main(this); static TArray<FVector> In; In.Reset(); if (Ex) { for (const FVector& V : Ex->Route) { if (FMath::Max(FMath::Abs(V.X), FMath::Abs(V.Y)) > 73300.) { break; } In.Add(V); } } struct FWay { TArray<FVector> Route; } Way; Way.Route = In; const FWay* E = In.Num() ? &Way : nullptr; auto World = [](const FVector2D& Q) { return FVector(Q * double(AMazeTable::World), 300.); }; for (int32 S = 0; S < AMazeTable::Lines * 2; ++S) { if (AMazeTable::Locked(S)) { continue; } float Yaw; const FVector A = World(AMazeTable::Spot(S, Yaw)), D = FRotator(0.f, Yaw + 90.f, 0.f).Vector() * 330.f; FHitResult R; if (W->LineTraceSingleByChannel(R, A - D, A + D, ECC_Camera)) { M.Add(AMazeTable::Pack(S, Cast<AMazeMover>(R.GetActor()) ? EMazePiece::Moving : EMazePiece::Wall)); } }
+			B->Apply(M); int32 Shut = 0, Steps = 0; for (int32 I = 3; E && I < E->Route.Num(); ++I) { const FVector2D U = (FVector2D(E->Route[I - 1]) + FVector2D(E->Route[I])) * .5 / double(AMazeTable::World); ++Steps; Shut += B->Kept(AMazeTable::SlotAt(U, true)) != EMazePiece::None; } Check(TEXT("table_matches_maze"), Steps > 30 && Shut == 0 && M.Num() > 700, FString::Printf(TEXT("%d pieces, %d of %d steps blocked"), M.Num(), Shut, Steps));
+			M.Reset(); for (int32 I = 2; E && I < FMath::Min(26, E->Route.Num()); ++I) { M.Add(AMazeTable::Pack(AMazeTable::SlotAt(FVector2D(E->Route[I]) / double(AMazeTable::World), false), EMazePiece::Trail)); } M.Add(AMazeTable::Pack(AMazeTable::CellSlot(24, 9), EMazePiece::Danger)); M.Add(AMazeTable::Pack(AMazeTable::CellSlot(8, 21), EMazePiece::Danger)); if (E) { M.Add(AMazeTable::Pack(AMazeTable::SlotAt(FVector2D(E->Route.Last()) / double(AMazeTable::World), false), EMazePiece::Exit)); } B->Apply(M); H->Cur = FVector2D(31., 17.); Key(EKeys::One, true); Next();
 		} break;
 	case 21: if (T > .1f) { Key(EKeys::One, false); } Snap(TEXT("04_map"), 2.f); if (T > 2.6f) { B->Save(); Kept = B->Slots; for (uint8& V : B->Slots) { V = 0; } B->Load(); Check(TEXT("save_and_load"), B->Slots == Kept); H->Cur = FVector2D(9., -12.); for (int32 I = 0; I < 1; ++I) { Key(EKeys::MouseScrollUp, true); Key(EKeys::MouseScrollUp, false); } Next(); } break;
 	case 22: if (!bShot && T < 1.f) { H->Zoom = .36f; } Snap(TEXT("05_close"), 2.f); if (T > 2.6f) { Key(EKeys::W, true); Next(); } break;
@@ -405,7 +405,7 @@ void UMazeTableTest::Solo(float Dt)
 	case 27: if (T > 1.f) { Key(EKeys::S, false); Check(TEXT("walk_away"), FVector::Dist2D(Stood, C->GetActorLocation()) > 120.f); Look(O + FVector(-430.f, 720.f, 175.f), O + FVector(20.f, -60.f, 140.f), 62.f); Next(); } break;
 	case 28: Snap(TEXT("08_outside_night"), 4.f); if (T > 4.6f) { AMazeSky::ForceHour = 14.67f; Look(O + FVector(-185.f, 95.f, 185.f), O + FVector(60.f, -200.f, 80.f), 84.f); At(O + FVector(165.f, -190.f, 95.f), 180.f, -30.f); Next(); } break;
 	case 29: Snap(TEXT("09_inside"), 4.f); if (T > 4.6f) { P->SetViewTarget(C); At(O + FVector(158.f, -20.f, 95.f), 90.f, 0.f); Key(EKeys::S, true); Next(); } break;
-	case 30: if (T > 1.2f) { Key(EKeys::S, false); AMazeJanitor* J = GM->GS()->Janitor; J->SetActorLocation(FVector(1200.f, 100.f, 102.f), false, nullptr, ETeleportType::TeleportPhysics); J->Prey = C; J->Go(EJanitor::Chase); Next(); } break;	// backed into the corner beside the table
+	case 30: if (T > 1.2f) { Key(EKeys::S, false); AMazeJanitor* J = GM->GS()->Janitor; J->SetActorLocation(O + FVector(0.f, 1000.f, 102.f), false, nullptr, ETeleportType::TeleportPhysics); J->Prey = C; J->Go(EJanitor::Chase); Next(); } break;	// backed into the corner beside the table
 	case 31: { const AMazeJanitor* J = GM->GS()->Janitor; const bool bGot = J->State == EJanitor::Kill; if (bGot || T > 14.f) { Check(TEXT("no_hiding_beside_the_table"), bGot, FString::Printf(TEXT("%.1f s, player %s janitor %s state %d"), T, *C->GetActorLocation().ToCompactString(), *J->GetActorLocation().ToCompactString(), int32(J->State))); UE_LOG(LogMazeTable, Display, TEXT("HUT DONE %d failed"), Fails); Next(); } break; }
 	case 32: if (T > .8f) { P->ConsoleCommand(TEXT("quit")); Next(); } break;
 	default: break;
@@ -422,7 +422,7 @@ void UMazeTableTest::Net(float Dt)
 	AMazeCharacter* C = Cast<AMazeCharacter>(P->GetPawn()); AMazeTable* B = AMazeTable::Get(W); AMazeHand* H = AMazeHand::Of(P); const int32 Mine = bHost ? 6 : 24, Theirs = bHost ? 24 : 6;
 	if (S == 2 && bHost && G->PlayerArray.Num() > 1 && T > 3.f && !bShot) { bShot = true; Shot(TEXT("net_lobby")); } if (S > 2 && S < 10) { bShot = false; }
 	if (S == 2 && (!bHost || (G->PlayerArray.Num() > 1 && T > 5.f))) { if (bHost) { AMazeGameMode* GM = W->GetAuthGameMode<AMazeGameMode>(); GM->FirstShiftAt = GM->AmbientEvery = 1.e6f; P->Play(); } Next(); }
-	else if (S == 3 && G->bRunning && G->RunTime > 7.f) { if (bHost) { float X = -60.f; for (TActorIterator<AMazeCharacter> It(W); It; ++It) { It->SetActorLocation(HutAt + FVector(X, -10.f, 95.f), false, nullptr, ETeleportType::TeleportPhysics); X += 120.f; } B->Apply([&] { TArray<uint16> M; for (int32 K = 0; K < AMazeTable::Total; ++K) { M.Add(AMazeTable::Pack(K, EMazePiece::None)); } return M; }()); } Next(); }
+	else if (S == 3 && G->bRunning && G->RunTime > 7.f) { if (bHost) { float X = -60.f; for (TActorIterator<AMazeCharacter> It(W); It; ++It) { It->SetActorLocation(HutAt + FVector(X, -10.f, 95.f), false, nullptr, ETeleportType::TeleportPhysics); X += 120.f; } B->Apply([&] { TArray<uint32> M; for (int32 K = 0; K < AMazeTable::Total; ++K) { M.Add(AMazeTable::Pack(K, EMazePiece::None)); } return M; }()); } Next(); }
 	else if (S == 4 && T > 3.f) { Check(TEXT("net_table"), B && H && C, FString::Printf(TEXT("%d %d"), B != nullptr, H != nullptr)); if (!B || !H) { P->ConsoleCommand(TEXT("quit")); return; } P->SetControlRotation(FRotator(-25.f, -90.f, 0.f)); Next(); }
 	else if (S == 5 && T > .5f) { Key(EKeys::E, true); Next(); } else if (S == 6 && T > .5f) { Key(EKeys::E, false); Check(TEXT("net_lean_over"), H->bOn, C->GetActorLocation().ToString()); float Y; H->Cur = AMazeTable::Spot(AMazeTable::WallX(Mine, 10), Y); Next(); } else if (S == 7 && T > .2f) { Key(EKeys::LeftMouseButton, true); Next(); }
 	else if (S == 8) { float Y; H->Cur = AMazeTable::Spot(AMazeTable::WallX(Mine, 10), Y) + FVector2D(FMath::Clamp(T * 20.f, 0.f, 13.f), 0.); if (T > 1.2f) { Key(EKeys::LeftMouseButton, false); Next(); } }
