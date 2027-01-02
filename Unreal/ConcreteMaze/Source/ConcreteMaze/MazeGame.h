@@ -28,6 +28,10 @@ public:
 	void PlaceForNow(AController* Who); void PlaceInLobby(AController* Who); void PlaceAtStart(AController* Who);
 	UPROPERTY(config) float AmbientEvery = 9.f;	// average seconds between walls moving near a player
 	UPROPERTY(config) float DoorOpenDelay = .7f;
+	/** The four pairs round the field stand open by day. Hours on the clock; an hour of daylight is 45 seconds. */
+	UPROPERTY(config) bool bDoorsShutAtNight = true; UPROPERTY(config) float DoorsWarn = 16.9f; UPROPERTY(config) float DoorsShut = 17.7f; UPROPERTY(config) float DoorsOpen = 6.3f;
+	/** Tests hold the clock still and want the doors left alone, apart from the one that is about them. */
+	static bool bTestDoors; bool bWarned = false; bool DoorsNight() const; void NightDoors();
 	UPROPERTY(config) float FirstShiftAt = 60.f;
 	UPROPERTY(config) float ShiftInterval = 75.f;
 private:

@@ -13,4 +13,8 @@ namespace MazeCraft
 	CONCRETEMAZE_API const TCHAR* Page(int32 P);
 	/** Which recipes are on a page, in order. */
 	CONCRETEMAZE_API TArray<int32> On(int32 P);
+	/** The recipe that makes something, or -1. */
+	CONCRETEMAZE_API int32 For(EMazeItem It);
+	/** Where to get something, in a line. */
+	CONCRETEMAZE_API FString Where(EMazeItem It);
 }

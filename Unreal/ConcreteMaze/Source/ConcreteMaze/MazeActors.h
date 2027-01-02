@@ -31,7 +31,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 	/** Head for pose A (0) or B (1). Unlocks with a jolt, drags itself up to speed, then slams home. */
 	void Go(float To, float Wait);
-	void ResetMover();
+	void ResetMover(); /** One of the doors round the starting field, not an exit. */ bool Yard() const { return LocA.SizeSquared2D() < 9.e8; }
 	void Strain(float Amount);
 	bool IsMoving() const { return Stage != 0; }
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Maze) EMazeMoverKind Kind = EMazeMoverKind::Slide;

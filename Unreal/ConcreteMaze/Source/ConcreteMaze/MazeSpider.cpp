@@ -29,6 +29,7 @@
 #include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "ReferenceSkeleton.h"
+#include "Sound/SoundAttenuation.h"
 #include "UnrealClient.h"
 DEFINE_LOG_CATEGORY_STATIC(LogSpider, Log, All);
 namespace SpiderRig
@@ -114,8 +115,8 @@ void AMazeSpider::OnRep_State()
 	if (State == ESpider::Away) { bPlaced = false; ClimbA = ClimbS = FlatA = 0.f; Drops.Reset(); if (Gore) { Gore->ClearInstances(); } if (Puddle) { Puddle->ClearInstances(); } }
 	else if (State == ESpider::Listen) { G->PlayAt(*FString::Printf(TEXT("SW_Spi_Listen_%d"), FMath::RandRange(1, 3)), P, .9f, FMath::FRandRange(.9f, 1.1f), 1); G->PlayAt(*FString::Printf(TEXT("SW_Spi_Hiss_%d"), FMath::RandRange(1, 3)), P, .6f, .9f, 0); }
 	else if (State == ESpider::Screech) { G->PlayAt(TEXT("SW_Spi_Screech"), P, 1.f, FMath::FRandRange(.72f, .8f), 1); if (Me && Prey == Me) { G->Play2D(TEXT("SW_Jan_Sting"), .7f, .9f); } }
-	else if (State == ESpider::Chase) { G->PlayAt(FMath::RandBool() ? TEXT("SW_Spi_Lunge_1") : TEXT("SW_Spi_Lunge_2"), P, 1.f, FMath::FRandRange(.72f, .84f), 1); G->PlayAt(*FString::Printf(TEXT("SW_Spi_Roar_%d"), FMath::RandRange(1, 3)), P, 1.f, 1.08f, 1); NextGrowl = 3.f; }
-	else if (State == ESpider::Hunt) { NextGrowl = FMath::FRandRange(2.6f, 4.f); G->PlayAt(*FString::Printf(TEXT("SW_Spi_Roar_%d"), FMath::RandRange(1, 3)), P, 1.f, FMath::FRandRange(.92f, 1.04f), 1); if (Me && Prey == Me) { G->Play2D(TEXT("SW_Jan_Sting"), .55f, .85f); } }
+	else if (State == ESpider::Chase) { G->PlayAt(FMath::RandBool() ? TEXT("SW_Spi_Lunge_1") : TEXT("SW_Spi_Lunge_2"), P, 1.f, FMath::FRandRange(.72f, .84f), 1); Say(FString::Printf(TEXT("SW_Spi_Roar_%d"), FMath::RandRange(1, 3)), P, 1.3f, 1.08f); NextGrowl = 3.f; }
+	else if (State == ESpider::Hunt) { NextGrowl = FMath::FRandRange(2.6f, 4.f); Say(FString::Printf(TEXT("SW_Spi_Roar_%d"), FMath::RandRange(1, 3)), P, 1.3f, FMath::FRandRange(.92f, 1.04f)); if (Me && Prey == Me) { G->Play2D(TEXT("SW_Jan_Sting"), .55f, .85f); } }
 	else if (State == ESpider::Search) { G->PlayAt(TEXT("SW_Spi_Lost"), P, .9f, FMath::FRandRange(.94f, 1.04f), 1); }
 }
 FVector AMazeSpider::Face() const { return bPlaced && Chel[0] >= 0 && Bones.IsValidIndex(Chel[1]) ? GetMesh()->GetComponentTransform().TransformPosition((Bones[Chel[0]].GetLocation() + Bones[Chel[1]].GetLocation()) * .5f) : GetActorLocation(); }
@@ -180,9 +181,9 @@ void AMazeSpider::PickRoam(bool bAwayFrom)
 }
 void AMazeSpider::Appear()
 {
-	TArray<AMazeCharacter*> In; for (TActorIterator<AMazeCharacter> It(GetWorld()); It; ++It) { if (!It->bGone && It->GetPlayerState()) { In.Add(*It); } } if (!In.Num()) { return; }
+	TArray<AMazeCharacter*> In; for (TActorIterator<AMazeCharacter> It(GetWorld()); It; ++It) { if (!It->bGone && It->GetPlayerState() && !(Maze() && Maze()->Safe(It->GetActorLocation()))) { In.Add(*It); } } if (!In.Num()) { return; }
 	const FWay W = Flood(CellAt(In[FMath::RandRange(0, In.Num() - 1)]->GetActorLocation()), 14); TArray<int32> Can; int32 Far = -1, FarN = -1;
-	for (int32 C = 0; C < W.Steps.Num(); ++C) { if (W.Steps[C] < 3) { continue; } float D = 1.e9f; bool bSeen = false; for (const AMazeCharacter* A : In) { D = FMath::Min(D, FVector::Dist2D(A->GetActorLocation(), Centre(C))); bSeen |= Clear(A->GetActorLocation(), Centre(C), 5.f); } if (bSeen || D < 3800.f) { continue; } if (W.Steps[C] >= 6) { Can.Add(C); } if (W.Steps[C] > FarN) { FarN = W.Steps[C]; Far = C; } }
+	for (int32 C = 0; C < W.Steps.Num(); ++C) { if (W.Steps[C] < 3 || (Maze() && Maze()->Safe(Centre(C)))) { continue; } float D = 1.e9f; bool bSeen = false; for (const AMazeCharacter* A : In) { D = FMath::Min(D, FVector::Dist2D(A->GetActorLocation(), Centre(C))); bSeen |= Clear(A->GetActorLocation(), Centre(C), 5.f); } if (bSeen || D < 3800.f) { continue; } if (W.Steps[C] >= 6) { Can.Add(C); } if (W.Steps[C] > FarN) { FarN = W.Steps[C]; Far = C; } }
 	const int32 At = Can.Num() ? Can[FMath::RandRange(0, Can.Num() - 1)] : Far; if (At < 0) { return; } bWall = false; bPlaced = false;
 	SetActorLocationAndRotation(Centre(At) + FVector(0.f, 0.f, SpiHalfHigh + 2.f), FRotator(0.f, FMath::RandRange(0, 3) * 90.f, 0.f), false, nullptr, ETeleportType::TeleportPhysics); const bool bFirst = State == ESpider::Away; Calm = Lonely = 0.f; NextListen = 5.f; NextClimb = 1.2f; bFlat = false; if (bFirst) { SinceFun = 0.f; Calm = 15.f; } /* the first screech is the warning */ Been.Reset(); PickRoam(false); Go(ESpider::Roam); if (bFirst) { if (AMazeGameState* G = Maze()) { G->PlayAt(TEXT("SW_Spi_Screech"), GetActorLocation(), 1.f, .72f, 1); } }
 }
@@ -205,34 +206,38 @@ bool AMazeSpider::Bridge(const FVector& P, const FVector& V, float Far, float H)
 	int32 Bare = 0; for (float D = 0.f; D <= Far; D += 250.f) { bool b = false; for (int32 I = 0; I < 8 && !b; ++I) { FHitResult A; b = WallAt(P + V * D, V.RotateAngleAxis(90.f + I * 45.f, FVector::UpVector), H, A) && A.Distance < (I % 2 ? 760.f : 640.f); } Bare = b ? 0 : Bare + 1; if (Bare > 2) { return false; } }
 	FHitResult X; FCollisionQueryParams Q(NAME_None, false, this); const FVector A(P.X, P.Y, H + 127.f * Size); return !GetWorld()->SweepSingleByChannel(X, A, A + V * FMath::Min(Far, 900.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(150.f), Q);
 }
-/** Straight up between the walls, a foot on either side. */
+/** Sideways off the floor and up one wall: the other one from last time, if there is enough of it. */
 bool AMazeSpider::Climb(float InHigh)
 {
-	if (!HasAuthority() || bWall || ClimbS > 0.f) { return false; } const FVector L = GetActorLocation(); FVector V = bPuppet ? GetActorForwardVector() : (Next - L).GetSafeNormal2D(); if (V.IsNearlyZero()) { return false; } const float G = L.Z - SpiHalfHigh, Far = bPuppet ? 1500.f : FMath::Min(1500.f, float(FVector::Dist2D(L, Next)));
-	if (!Brace(L, V, G + 260.f)) { return false; }
-	FHitResult X; FCollisionQueryParams Q(NAME_None, false, this); const FVector A(L.X, L.Y, G + 320.f); if (GetWorld()->SweepSingleByChannel(X, A, FVector(L.X, L.Y, G + InHigh + 127.f * Size + 60.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(170.f), Q)) { InHigh = float(X.Location.Z) - G - 127.f * Size - 120.f; }
-	const bool bHunt = State == ESpider::Hunt; for (; InHigh > (bHunt ? 290.f : 650.f); InHigh -= bHunt ? 110.f : 200.f) { bool b = true; for (const float K : { .5f, 1.f, 1.25f }) { b = b && Brace(L, V, G + InHigh * K); } if (b && Bridge(L, V, Far, G + InHigh)) { High = InHigh; bWall = true; bFlat = false; NextFlat = bHunt ? FMath::FRandRange(.1f, .7f) : FMath::FRandRange(2.f, 7.f); ForceNetUpdate(); return true; } }
-#if !UE_BUILD_SHIPPING
-	UE_LOG(LogSpider, Verbose, TEXT("SPI cannot climb here"));
-#endif
+	if (!HasAuthority() || bWall || ClimbS > 0.f) { return false; } const FVector L = GetActorLocation(); const bool bHunt = State == ESpider::Hunt; const FVector V = bPuppet ? GetActorForwardVector() : (bHunt && GetVelocity().Size2D() > 250.f ? GetVelocity() : Next - L).GetSafeNormal2D(); if (V.IsNearlyZero()) { return false; }
+	const float G = L.Z - SpiHalfHigh; const FVector S(-V.Y, V.X, 0.f); const float First = FVector(WallN).IsNearlyZero() ? (FMath::RandBool() ? 1.f : -1.f) : (FVector(WallN) | S) > 0.f ? -1.f : 1.f; FCollisionQueryParams Q(NAME_None, false, this);
+	for (const float Sg : { First, -First })
+	{
+		FHitResult A; if (!WallAt(L, S * Sg, G + 300.f, A) || A.Distance > 720.f || Cast<AMazeMover>(A.GetActor()) || (A.ImpactNormal | (S * Sg)) < .88f) { continue; } const FVector N = A.ImpactNormal.GetSafeNormal2D(), Al = (V - N * (V | N)).GetSafeNormal2D();
+		auto Good = [&](float D, float Z) { FHitResult C; return WallAt(L + Al * D, N, G + Z, C) && FMath::Abs(C.Distance - A.Distance + 0.f) < 130.f; };
+		for (float H = InHigh; H >= 430.f; H -= H > 900.f ? 250.f : 110.f)
+		{
+			bool b = true; for (float Z = 160.f; Z < H + 660.f && b; Z += 240.f) { b = Good(0.f, Z) && Good(400.f, Z); } if (!b) { continue; }
+			float Run = 400.f; for (; Run < 3600.f; Run += 250.f) { if (!Good(Run, FMath::Max(160.f, H - 90.f)) || !Good(Run, H + 290.f) || !Good(Run, H + 640.f)) { break; } } if (Run < FMath::Max(bHunt ? 800.f : 950.f, H * .6f + 450.f)) { continue; }
+			FHitResult X; const FVector Hb = A.ImpactPoint + N * 127.f * Size; if (GetWorld()->SweepSingleByChannel(X, FVector(Hb.X, Hb.Y, G + 330.f), FVector(Hb.X, Hb.Y, G + H + 330.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(150.f), Q)) { continue; }
+			High = H; WallN = N; bWall = bFlat = true; NextFlat = bHunt ? FMath::FRandRange(2.2f, 5.5f) : FMath::FRandRange(12.f, 30.f); NextSide = .1f; ForceNetUpdate(); return true;
+		}
+	}
 	return false;
 }
-/** Rolls over on to one wall and lies along it, if there is enough of it. */
-bool AMazeSpider::Flatten()
-{
-	if (!HasAuthority() || !bWall || bFlat || ClimbS < (State == ESpider::Hunt ? 280.f : 650.f)) { return false; } const FVector L = GetActorLocation(); const FVector V = bPuppet ? GetActorForwardVector() : (State == ESpider::Hunt ? (GetVelocity().Size2D() > 250.f ? GetVelocity() : HuntDir) : Next - L).GetSafeNormal2D(), S(-V.Y, V.X, 0.f); const float H = L.Z - SpiHalfHigh + High + 290.f; const float First = FMath::RandBool() ? 1.f : -1.f, Under = State == ESpider::Hunt ? -FMath::Min(450.f, H - 130.f) : -450.f;
-	for (const float Sg : { First, -First }) { FHitResult A; if (!WallAt(L, S * Sg, H, A) || Cast<AMazeMover>(A.GetActor()) || (A.ImpactNormal | (S * Sg)) < (State == ESpider::Hunt ? .88f : .95f)) { continue; } bool b = true; for (const float Dd : { -500.f, 500.f, 1000.f, 1500.f }) { const float D = State == ESpider::Hunt ? Dd * .6f : Dd; for (const float Z : { Under, 0.f, 350.f }) { FHitResult C; b = b && WallAt(L + V * D, S * Sg, H + Z, C) && FMath::Abs(C.Distance - A.Distance) < (State == ESpider::Hunt ? 260.f : 80.f); } } if (b) { WallN = A.ImpactNormal.GetSafeNormal2D(); bFlat = true; ForceNetUpdate(); return true; } }
-	return false;
-}
-void AMazeSpider::LetGo() { if (HasAuthority() && bWall) { bWall = bFlat = false; NextClimb = State == ESpider::Hunt ? .35f : FMath::FRandRange(1.f, 3.f); ForceNetUpdate(); } }
+void AMazeSpider::LetGo() { if (HasAuthority() && bWall) { bWall = bFlat = false; NextClimb = State == ESpider::Hunt ? FMath::FRandRange(.5f, 1.6f) : FMath::FRandRange(.8f, 2.5f); ForceNetUpdate(); } }
+/** It comes down before its wall runs out, turns off, or is blocked. It never crosses to the other one except over the floor. */
 void AMazeSpider::TickWall(float Dt)
 {
-	if (!bWall) { NextClimb -= Dt; return; } NextFlat -= Dt; if (Climbing() || (NextSide -= Dt) > 0.f) { return; } NextSide = .1f; if (State == ESpider::Listen) { return; }
-	const FVector L = GetActorLocation(); const FVector V = bPuppet ? GetActorForwardVector() : (State == ESpider::Hunt && GetVelocity().Size2D() > 250.f ? GetVelocity() : State == ESpider::Hunt && bFlat ? FVector(FVector::CrossProduct(FVector::UpVector, WallN) * (float(FVector::CrossProduct(FVector::UpVector, WallN) | HuntDir) < 0.f ? -1.f : 1.f)) : Next - L).GetSafeNormal2D(); if (V.IsNearlyZero()) { return; } const float H = L.Z - SpiHalfHigh + High, Far = bPuppet ? 1400.f : FMath::Min(1400.f, float(FVector::Dist2D(L, Next)));
-	// Lying along a wall, it gets up again well before that wall runs out.
-	if (bFlat) { const FVector N = WallN, Al = (V - N * (V | N)).GetSafeNormal2D(); FHitResult A; bool b = WallAt(L, N, H + 290.f, A) && FMath::Abs(V | N) < .5f; if (State != ESpider::Listen) { for (const float Dd : { 350.f, 700.f, 1000.f }) { const float D = State == ESpider::Hunt ? Dd * .7f : Dd; FHitResult C; b = b && WallAt(L + Al * D, N, H + 290.f, C) && FMath::Abs(C.Distance - A.Distance) < (State == ESpider::Hunt ? 300.f : 120.f); } } if (!b) { bFlat = false; NextFlat = State == ESpider::Hunt ? .5f : FMath::FRandRange(1.5f, 5.f); ForceNetUpdate(); } }
-	else if (!bPuppet && NextFlat < 0.f && (State == ESpider::Roam || State == ESpider::Stalk || State == ESpider::Hunt)) { NextFlat = Flatten() ? 0.f : State == ESpider::Hunt ? .3f : 1.f; }
-	if (!Bridge(L, V, Far, H)) { UE_LOG(LogSpider, Display, TEXT("SPI comes down: nothing to hold ahead at %s"), *L.ToCompactString()); LetGo(); }
+	if (!bWall) { NextClimb -= Dt; return; } NextFlat -= Dt; if ((NextSide -= Dt) > 0.f) { return; } NextSide = .06f; if (State == ESpider::Listen) { return; }
+	const FVector L = GetActorLocation(), N = WallN; const float Sp = GetVelocity().Size2D(), H = L.Z - SpiHalfHigh + FMath::Max(ClimbS, 200.f) + 290.f; const FVector V = bPuppet ? GetActorForwardVector() : (Sp > 200.f ? GetVelocity() : Next - L).GetSafeNormal2D(), Al = (V - N * (V | N)).GetSafeNormal2D();
+	const TCHAR* Why = nullptr; FHitResult A; if (!bPuppet && NextFlat < 0.f) { Why = TEXT("time to change walls"); } else if (!WallAt(L, N, H, A)) { Why = TEXT("no wall here"); } else if (!V.IsNearlyZero() && FMath::Abs(V | N) > .72f) { Why = TEXT("turning off"); }
+	else if (!Al.IsNearlyZero())
+	{
+		const float Look = State == ESpider::Hunt || State == ESpider::Chase ? 420.f + ClimbS * .55f * Sp / 1000.f : 520.f; for (const float K : { .4f, .7f, 1.f }) { FHitResult C; if (!WallAt(L + Al * Look * K, N, H, C) || FMath::Abs(C.Distance - A.Distance) > 170.f) { Why = TEXT("the wall ends"); break; } }
+		FHitResult X; FCollisionQueryParams Q(NAME_None, false, this); const FVector Hb(A.ImpactPoint + N * 127.f * Size); if (!Why && GetWorld()->SweepSingleByChannel(X, FVector(Hb.X, Hb.Y, H), FVector(Hb.X, Hb.Y, H) + Al * (Look + 80.f), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(120.f), Q)) { Why = TEXT("something in the way"); }
+	}
+	if (Why) { UE_LOG(LogSpider, Display, TEXT("SPI comes down: %s, %.0f up, wall %s"), Why, ClimbS, *N.ToCompactString()); LetGo(); }
 }
 
 // ---------------------------------------------------------------- hunting
@@ -282,7 +287,7 @@ void AMazeSpider::Think(float Dt)
 			// Seen. It simply goes.
 			const FVector P = Spot->GetActorLocation(); Prey = Spot; Last = P; LastVel = Spot->GetVelocity();
 			Quiet = 0.f; if (FVector::Dist2D(P, L) < 650.f || FMath::FRand() < KillAtOnce) { LetGo(); Go(ESpider::Chase); return; }
-			HuntFor = FMath::FRandRange(HuntMin, HuntMax); Act = 0; ActT = FMath::FRandRange(1.6f, 3.f); Passes = 0; Still = UpT = FlatT = NextFront = 0.f; Nearest = 9999.f; HuntDir = (P - L).GetSafeNormal2D(); Front = Back = P; NextClimb = .2f; if (bWall) { High = FMath::Min(High, FMath::FRandRange(330.f, 620.f)); NextFlat = .2f; } Go(ESpider::Hunt); return;
+			HuntFor = FMath::FRandRange(HuntMin, HuntMax); ActT = 0.f; Passes = 0; Still = UpT = FlatT = 0.f; Nearest = 9999.f; HuntDir = (P - L).GetSafeNormal2D(); NextClimb = .2f; if (bWall) { High = FMath::Min(High, FMath::FRandRange(440.f, 800.f)); NextFlat = FMath::FRandRange(2.f, 4.f); } Go(ESpider::Hunt); return;
 		}
 		else if (Who && (Calm <= 0.f || Loud > .75f))
 		{
@@ -321,7 +326,7 @@ void AMazeSpider::Think(float Dt)
 	}
 }
 
-/** It has seen them, and it could have them now. Instead it runs along the walls beside them, over their heads, drops in front of them, hangs back, and comes again. Then it is over. */
+/** It has seen them, and it could have them now. Instead it comes after them: along the floor, up one wall, down, up the other, always right behind. Then it is over. */
 void AMazeSpider::Hunt(float Dt)
 {
 	if (!Prey || Prey->bGone || Prey->Held()) { Prey = nullptr; LookLeft = 3; Goal = GetActorLocation(); Go(ESpider::Search); return; }
@@ -332,27 +337,11 @@ void AMazeSpider::Hunt(float Dt)
 	Quiet = Spot == Prey || D < 1500.f || D < (S > 560.f ? HearSprint : S > 260.f ? HearWalk * 1.3f : S > 50.f ? HearCreep * 1.4f : 0.f) ? 0.f : Quiet + Dt; if (Quiet < .7f) { Last = P; LastVel = Pv; }
 	if (Quiet > 3.5f || Dawn > 6.f) { LookLeft = 3; Goal = Centre(CellAt(Last + LastVel.GetSafeNormal2D() * 900.f)); LetGo(); Go(ESpider::Search); return; }
 	// The end of it: time is up, they have given up, or they ran straight into it.
-	const bool bBump = Since > 8.f && !bOn && D < 560.f && bSight; if ((Since > HuntFor && Act != 3) || Since > HuntFor + 6.f || (Still > 4.f && Since > 5.f) || bBump) { UE_LOG(LogSpider, Display, TEXT("SPI hunt over after %.1f s%s: on the walls %.0f%%, flat on one %.0f%%, went past %d times, nearest %.0f"), Since, bBump ? TEXT(" (ran into it)") : Still > 4.f ? TEXT(" (stood still)") : TEXT(""), 100.f * UpT / Since, 100.f * FlatT / Since, Passes, Nearest); LetGo(); Go(ESpider::Chase); return; }
-	if ((NextFront -= Dt) < 0.f)
-	{
-		NextFront = .4f; const int32 C0 = CellAt(P); const FWay W = Flood(C0, 5); float Bf = -1.e9f, Bb = -1.e9f; Front = Back = P; for (int32 C = 0; C < W.Steps.Num(); ++C) { if (W.Steps[C] < 1) { continue; } const FVector X = Centre(C) - P; const float R = float(X.Size2D()), K = float(X.GetSafeNormal2D() | HuntDir), Far = -FMath::Abs(R - 2100.f); if (K > .2f && Far + K * 1500.f > Bf) { Bf = Far + K * 1500.f; Front = Centre(C); } if (K < -.2f && Far - K * 1500.f > Bb) { Bb = Far - K * 1500.f; Back = Centre(C); } }
-	}
-	if (!bWall && ClimbS <= 0.f && NextClimb < 0.f && Act != 2) { NextClimb = Climb(Act == 3 ? FMath::FRandRange(700.f, 1100.f) : FMath::FRandRange(310.f, 620.f)) ? .6f : .15f; }
-	auto Turn_ = [&](int32 A, float For) { Act = A; ActT = For; NextPlan = 0.f; }; ActT -= Dt; const float Ahead = float((L - P) | HuntDir);
-	switch (Act)
-	{
-	case 0:	// beside them, or breathing down their neck
-	{
-		const float Want = bUp ? 60.f : -1150.f, Gap = bUp ? Want - Ahead : D - 1150.f; const float V = FMath::Clamp(S + Gap * 1.7f, 0.f, 1750.f); if (bUp && Ahead > 550.f) { Head(P, 1350.f, Dt); } else if (!bUp && Ahead > 0.f && D < 1500.f) { Head(Front, 1500.f, Dt); } else if (V > 90.f) { Head(bUp && FMath::Abs(Ahead) < 700.f ? Front : P, V, Dt); }
-		if (ActT < 0.f) { if (bUp && FMath::FRand() < .85f) { Turn_(1, 5.f); } else if (FMath::FRand() < .4f) { Turn_(3, FMath::FRandRange(2.2f, 3.6f)); } else { Turn_(0, FMath::FRandRange(1.5f, 3.f)); } } break;
-	}
-	case 1:	// past them, over their head, and out in front
-		if (!bUp && D < 900.f && Ahead < 300.f) { Turn_(0, 2.f); break; } Head(Front, FMath::Max(1450.f, S * 2.1f), Dt); if (Ahead > 1500.f || FVector::Dist2D(L, Front) < 260.f || ActT < 0.f) { ++Passes; if (Ahead > 1400.f && Since > 7.f && FMath::FRand() < .55f) { LetGo(); } Turn_(2, FMath::FRandRange(1.f, 1.9f)); } break;
-	case 2:	// there it is, in the way, looking at them
-		SetActorRotation(FMath::RInterpTo(GetActorRotation(), (P - L).GetSafeNormal2D().Rotation(), Dt, 9.f)); if (ActT < 0.f || D > 3200.f || (!bUp && D < 950.f && Since < 9.f)) { const float R = FMath::FRand(); Turn_(R < .65f ? 0 : 3, R < .65f ? FMath::FRandRange(1.8f, 3.6f) : FMath::FRandRange(2.f, 3.4f)); } break;
-	default:	// gone. Where is it?
-		if (FVector::Dist2D(L, Back) > 260.f) { Head(Back, 1250.f, Dt); } if (ActT < 0.f) { Turn_(FMath::RandBool() ? 0 : bUp ? 1 : 0, FMath::FRandRange(3.f, 5.f)); } break;
-	}
+	const bool bBump = Since > 4.f && !bOn && D < 470.f && bSight; if (Since > HuntFor || (Still > 4.f && Since > 5.f) || bBump) { UE_LOG(LogSpider, Display, TEXT("SPI hunt over after %.1f s%s: on the walls %.0f%%, flat on one %.0f%%, up a wall %d times, nearest %.0f"), Since, bBump ? TEXT(" (ran into it)") : Still > 4.f ? TEXT(" (stood still)") : TEXT(""), 100.f * UpT / Since, 100.f * FlatT / Since, Passes, Nearest); LetGo(); Go(ESpider::Chase); return; }
+	if (!bWall && ClimbS <= 0.f && NextClimb < 0.f && S > 60.f && D > 500.f) { NextClimb = Climb(FMath::FRandRange(440.f, 800.f)) ? .6f : .2f; if (bWall) { ++Passes; } }
+	// Right behind, wherever they go: close enough to touch, a little further back, close again. It never gets in front.
+	if ((ActT -= Dt) < 0.f) { ActT = FMath::FRandRange(1.8f, 4.2f); Tail = FMath::FRand() < .45f ? FMath::FRandRange(560.f, 760.f) : FMath::FRandRange(900.f, 1500.f); }
+	const float V = FMath::Clamp(S + (D - Tail) * 1.6f, 0.f, bSight ? 1800.f : 2000.f); if (V > 90.f) { Head(Last, V, Dt); } else { SetActorRotation(FMath::RInterpTo(GetActorRotation(), (P - L).GetSafeNormal2D().Rotation(), Dt, 7.f)); }
 }
 
 // ---------------------------------------------------------------- body: where it is and which way is up
@@ -362,19 +351,19 @@ void AMazeSpider::Place(float Dt)
 	if (!bPlaced) { bPlaced = true; Fwd = GetActorForwardVector(); BodyP = Floor; BodyQ = FRotationMatrix::MakeFromXZ(Fwd, Up).ToQuat(); ClimbA = ClimbS = FlatA = Nose = 0.f; BodyV = FVector::ZeroVector; for (FLeg& G : Legs) { G.Foot = G.From = G.To = BodyP + BodyQ.RotateVector(FVector(G.J[6].Y, -G.J[6].X, 0.f) * .8f * Size); G.Round = FVector::ZeroVector; G.bStep = G.bAir = false; G.Nrm = Up; G.Look = 0.f; } }
 	const bool bAngry = State == ESpider::Kill || State == ESpider::Screech || State == ESpider::Chase || State == ESpider::Hunt; FVector Flat = V.GetSafeNormal2D(); if (V.Size2D() < 60.f) { Flat = GetActorForwardVector(); } FVector Face = State == ESpider::Kill || State == ESpider::Screech ? GetActorForwardVector() : Flat, Ups = Up; const float Turn = State == ESpider::Chase || State == ESpider::Hunt ? 420.f : bAngry ? 260.f : 130.f;
 	// Up and down between the walls. It is off the one wall before it starts down.
-	FlatA = FMath::FInterpConstantTo(FlatA, bFlat && bWall && ClimbS > (State == ESpider::Hunt ? 260.f : 600.f) ? 1.f : 0.f, Dt, bAngry ? 2.6f : .8f); const float Top = bWall ? High : FlatA > .25f ? ClimbS : 0.f, Full = bAngry ? (bWall ? 900.f : 2000.f) : State == ESpider::Stalk ? (bWall ? 640.f : 1300.f) : 480.f, Rate = FMath::Min(Full, 70.f + 3.4f * FMath::Abs(Top - ClimbS)), S0 = ClimbS; ClimbS = FMath::FInterpConstantTo(ClimbS, Top, Dt, Rate); ClimbA = FMath::Clamp(ClimbS / 420.f, 0.f, 1.f);
-	Nose = SpiMix(Nose, Dt > 1.e-4f ? FMath::Clamp((ClimbS - S0) / Dt / 480.f, -1.f, 1.f) * 40.f * (1.f - FlatA) : 0.f, 4.f, Dt);
+	const float Top = bWall ? High : 0.f, Full = bAngry ? (bWall ? 900.f : 2000.f) : State == ESpider::Stalk ? (bWall ? 640.f : 1300.f) : 480.f, Rate = FMath::Min(Full, 70.f + 3.4f * FMath::Abs(Top - ClimbS)) * (bAngry ? 1.f : FMath::GetMappedRangeValueClamped(FVector2f(300.f, 560.f), FVector2f(.62f, 1.f), ClimbS)), S0 = ClimbS; ClimbS = FMath::FInterpConstantTo(ClimbS, Top, Dt, Rate); ClimbA = FMath::Clamp(ClimbS / 420.f, 0.f, 1.f); FlatA = FMath::Clamp(ClimbS / 430.f, 0.f, 1.f);
+	Nose = SpiMix(Nose, Dt > 1.e-4f ? FMath::Clamp((ClimbS - S0) / Dt / 480.f, -1.f, 1.f) * 48.f * FlatA : 0.f, 5.f, Dt);
 	if (ClimbS > 0.f || FMath::Abs(Nose) > .5f)
 	{
 		// Everything turns about the middle of its body: nose up as it climbs, nose down as it comes back, and right over when it lies along a wall.
-		const float Mid = 127.f * Size, F = SpiEase(FlatA); FVector Hub = Floor + Up * (ClimbS + Mid); const float Pit = FMath::DegreesToRadians(Nose);
-		if (F > 0.f) { const FVector N = WallN; FHitResult H; if (WallAt(L, N, float(Hub.Z), H)) { WallOn = H.ImpactPoint; } const FVector On(L - N * float((L - WallOn) | N)); Hub = FMath::Lerp(Hub, FVector(On.X, On.Y, Hub.Z) + N * Mid, F); FVector Al = Flat - N * (Flat | N); if (!Al.Normalize()) { Al = FVector::CrossProduct(Up, N); } Ups = Up * FMath::Cos(F * UE_HALF_PI) + N * FMath::Sin(F * UE_HALF_PI); Face = Al; }
-		const FVector F1 = Face, U1 = Ups; Face = F1 * FMath::Cos(Pit) + U1 * FMath::Sin(Pit); Ups = U1 * FMath::Cos(Pit) - F1 * FMath::Sin(Pit); const float K = FMath::Clamp(ClimbS / 300.f, 0.f, 1.f); BodyP = FMath::VInterpTo(BodyP, FMath::Lerp(Floor + Up * ClimbS, Hub - Ups * Mid, K), Dt, 22.f);
+		const float Mid = 127.f * Size, F = SpiEase(FlatA); FVector Hub = Floor + Up * (ClimbS + Mid); 
+		if (F > 0.f) { const FVector N = WallN; FHitResult H; if (WallAt(L, N, float(Hub.Z), H)) { WallOn = H.ImpactPoint; } const FVector On(L - N * float((L - WallOn) | N)); Hub = FMath::Lerp(Hub, FVector(On.X, On.Y, Hub.Z) + N * Mid, F); FVector Al = Flat - N * (Flat | N); if (!Al.Normalize()) { Al = FVector::CrossProduct(Up, N); } Ups = Up * FMath::Cos(F * UE_HALF_PI) + N * FMath::Sin(F * UE_HALF_PI); const float Yw = FMath::DegreesToRadians(Nose); Face = Al * FMath::Cos(Yw) + (Up - Ups * (Up | Ups)).GetSafeNormal() * FMath::Sin(Yw); }
+		BodyP = FMath::VInterpTo(BodyP, Hub - Ups * Mid, Dt, 22.f);
 	}
 	else { BodyP = FMath::VInterpTo(BodyP, Floor, Dt, 32.f); }
 	if (State == ESpider::Kill && Since > LeapAt() && Since < StabAt()) { BodyP.Z = Floor.Z + 165.f * FMath::Sin((Since - LeapAt()) / (StabAt() - LeapAt()) * UE_PI); }
 	const FQuat To = FRotationMatrix::MakeFromZX(Ups, Face).ToQuat(); const float Ang = FMath::RadiansToDegrees(BodyQ.AngularDistance(To)); BodyQ = FQuat::Slerp(BodyQ, To, FMath::Min(1.f - FMath::Exp((bAngry ? -11.f : -7.f) * Dt), Turn * Dt / FMath::Max(Ang, .01f))); BodyQ.Normalize();
-	const FVector Vn = Dt > 1.e-4f ? (BodyP - P0) / Dt : FVector::ZeroVector; if (Vn.Size() < 4000.f) { BodyV = FMath::Lerp(BodyV, Vn, 1.f - FMath::Exp(-14.f * Dt)); Stats.MaxFall = FMath::Max(Stats.MaxFall, float(-Vn.Z)); }
+	const FVector Vn = Dt > 1.e-4f ? (BodyP - P0) / Dt : FVector::ZeroVector; if (Vn.Size() < 4000.f) { BodyV = FMath::Lerp(BodyV, Vn, 1.f - FMath::Exp(-14.f * Dt)); } const FVector Mid_ = BodyP + BodyQ.GetUpVector() * 127.f * Size; if (Dt > 1.e-4f && FVector::DistSquared(Mid_, MidWas) < 400.f * 400.f) { Stats.MaxFall = FMath::Max(Stats.MaxFall, float(MidWas.Z - Mid_.Z) / Dt); } MidWas = Mid_;
 	TurnV = SpiMix(TurnV, Dt > 1.e-4f ? FMath::RadiansToDegrees(float(FVector::CrossProduct(F0, BodyQ.GetForwardVector()) | BodyQ.GetUpVector())) / Dt : 0.f, 6.f, Dt);
 	GetMesh()->SetWorldLocationAndRotation(BodyP, BodyQ * FQuat(FVector::UpVector, -UE_HALF_PI));	// the mesh faces along its own Y
 }
@@ -400,7 +389,7 @@ void AMazeSpider::Feet(float Dt)
 {
 	AMazeGameState* G = Maze(); const UWorld* W = GetWorld(); const float V = BodyV.Size(), Spin = FMath::Abs(TurnV) * 2.1f * Size; const FQuat Mq = BodyQ * FQuat(FVector::UpVector, -UE_HALF_PI); const FVector Up = BodyQ.GetUpVector(), Hub = BodyP + Up * 110.f * Size; FCollisionQueryParams Q(NAME_None, false, this);
 	// Longer strides first, then quicker ones. A wave runs forward from the back legs, each leg answering the one across from it.
-	const float Go = FMath::Max(V, Spin), Stride = FMath::GetMappedRangeValueClamped(FVector2f(80.f, 700.f), FVector2f(85.f, 148.f), Go) * Size * (ClimbS > 90.f ? 1.f : FMath::GetMappedRangeValueClamped(FVector2f(340.f, 500.f), FVector2f(.62f, 1.f), FMath::Min(Legs[1].Side, Legs[5].Side))); Half = Go > 25.f ? FMath::Clamp(Stride / Go, .165f, .66f) : .6f; const bool bHigh = ClimbS > 90.f, bSpan = bHigh && FlatA < .5f, bSneak = ClimbS > 300.f && State != ESpider::Chase && State != ESpider::Hunt && State != ESpider::Screech; static const float Wave[8] = { .24f, .66f, .08f, .5f, .74f, .16f, .58f, 0.f };
+	const float Go = FMath::Max(V, Spin), Stride = FMath::GetMappedRangeValueClamped(FVector2f(80.f, 700.f), FVector2f(85.f, 148.f), Go) * Size * (ClimbS > 90.f ? 1.f : FMath::GetMappedRangeValueClamped(FVector2f(340.f, 500.f), FVector2f(.62f, 1.f), FMath::Min(Legs[1].Side, Legs[5].Side))); Half = Go > 25.f ? FMath::Clamp(Stride / Go, .165f, .66f) : .6f; const bool bHigh = ClimbS > 90.f, bSpan = bSpans && bHigh, bSneak = ClimbS > 300.f && State != ESpider::Chase && State != ESpider::Hunt && State != ESpider::Screech; static const float Wave[8] = { .24f, .66f, .08f, .5f, .74f, .16f, .58f, 0.f };
 	const bool bRoom = (NextRoom -= Dt) < 0.f; if (bRoom) { NextRoom = .1f; Room = ClimbA > .3f ? 900.f : SpiRoom(W, this, BodyP, FVector::CrossProduct(FVector::UpVector, BodyQ.GetForwardVector()).GetSafeNormal2D()); } Wide = SpiMix(Wide, FMath::Clamp((Room - 70.f) / (228.f * Size), .5f, .94f), 3.f, Dt);
 	const float Was = GaitT; GaitT = FMath::Frac(GaitT + Dt / (2.f * Half)); const bool bReared = ClimbS <= 0.f && State == ESpider::Screech && Since > .1f; int32 Up8 = 0; for (const FLeg& K : Legs) { Up8 += K.bStep; } float Lean2 = 0.f;
 	Squeeze = SpiMix(Squeeze, bHigh ? 0.f : FMath::Clamp((500.f - FMath::Min(Legs[1].Side, Legs[5].Side)) / 90.f, 0.f, 1.f), 4.f, Dt);
@@ -429,7 +418,7 @@ void AMazeSpider::Feet(float Dt)
 			if (K.T >= 1.f)
 			{
 				K.bStep = false; K.Foot = K.To; K.Look = .1f; if (K.bAir) { continue; } ++Stats.Steps; BounceV -= FMath::GetMappedRangeValueClamped(FVector2f(0.f, 600.f), FVector2f(14.f, 30.f), Go) * (bSpan ? .5f : 1.f); const float Now = W->GetTimeSeconds();
-				if (G && State != ESpider::Away && FMath::Abs(Now - LastStepAt) > .055f) { LastStepAt = Now; const bool bRun = V > 700.f; G->PlayAt(*FString::Printf(TEXT("SW_Spi_Step_%d"), LastStep = (LastStep + FMath::RandRange(0, 8)) % 10 + 1), K.Foot + Up * 5.f, FMath::FRandRange(.6f, .85f) * (bSneak ? .3f : bRun ? 1.15f : 1.f), FMath::FRandRange(.9f, 1.06f) * (bSneak ? .92f : 1.f), !bSneak && (bRun || I % 2 == 0) ? 1 : 0); if (!bSneak && (bRun || I % 2 == 0)) { G->Slam(K.Foot, bRun ? .34f : .16f); } }
+				if (G && State != ESpider::Away && FMath::Abs(Now - LastStepAt) > .07f) { LastStepAt = Now; const bool bRun = V > 700.f; Say(FString::Printf(TEXT("SW_Spi_Step_%d"), LastStep = (LastStep + FMath::RandRange(0, 8)) % 10 + 1), K.Foot + Up * 5.f, FMath::FRandRange(.6f, .85f) * (bSneak ? .7f : bRun ? 1.3f : 1.15f), FMath::FRandRange(.9f, 1.06f) * (bSneak ? .92f : 1.f)); if (!bSneak && (bRun || I % 2 == 0)) { G->Slam(K.Foot, bRun ? .34f : .16f); } }
 			}
 			continue;
 		}
@@ -447,7 +436,7 @@ void AMazeSpider::Feet(float Dt)
 			K.bStep = true; ++Up8; K.T = 0.f; K.Dur = bLost ? FMath::Min(Half * .8f, .26f) : Half * .84f; K.From = K.Foot; const FVector Lead = (BodyV + FVector::CrossProduct(Up, Home - BodyP) * FMath::DegreesToRadians(FMath::Clamp(TurnV, -120.f, 120.f))) * (K.Dur + Half * .55f); FVector To; const FVector Aim = Home + Lead.GetClampedToMaxSize(FMath::Max(95.f * Size, V * .29f)); if (bSpan) { K.bAir = !Grip(Aim, Sx, HipX, To, K.Nrm); } else { K.bAir = false; Foothold(Aim, To); K.Nrm = Up; } K.To = To;
 			// Something in the way of the swing: bring the foot in and round it.
 			const FVector Mid = (K.From + K.To) * .5f + (bSpan ? Mq.RotateVector(FVector(-Sx * 20.f, 0.f, 0.f)) : Up * 35.f) * Size; FHitResult H; K.Round = W->LineTraceSingleByChannel(H, K.From + Up * 20.f, Mid, ECC_Camera, Q) || W->LineTraceSingleByChannel(H, Mid, K.To + Up * 20.f, ECC_Camera, Q) ? (Hub - Mid) * .45f : FVector::ZeroVector;
-			if (G && FMath::FRand() < (V > 700.f ? .22f : .42f)) { G->PlayAt(*FString::Printf(TEXT("SW_Spi_Ram_%d"), FMath::RandRange(1, 8)), GetMesh()->GetComponentTransform().TransformPosition(Bones[K.B[3]].GetLocation()), FMath::FRandRange(.4f, .65f) * (bSneak ? .4f : 1.f), FMath::FRandRange(.88f, 1.1f) * (V > 450.f ? 1.25f : 1.f), 0); }
+			if (G && State != ESpider::Away && FMath::Abs(W->GetTimeSeconds() - LastRamAt) > .1f && FMath::FRand() < .75f) { LastRamAt = W->GetTimeSeconds(); Say(FString::Printf(TEXT("SW_Spi_Ram_%d"), FMath::RandRange(1, 8)), GetMesh()->GetComponentTransform().TransformPosition(Bones[K.B[3]].GetLocation()), FMath::FRandRange(.95f, 1.35f) * (bSneak ? .75f : 1.f), FMath::FRandRange(.84f, 1.05f) * (V > 450.f ? 1.2f : 1.f)); }
 		}
 	}
 	Sway = SpiMix(Sway, Lean2 * 1.6f * (1.f - .7f * Squeeze), 5.f, Dt);	// its weight hangs over the legs that are down
@@ -486,7 +475,7 @@ void AMazeSpider::Solve(float Dt)
 		// Swing the hip so the leg lines up with its foothold, then bend the five hinges in that one plane. Every joint stops where the real one would.
 		float Yw = K.Yaw; for (int32 N = 0; N < 5; ++N) { const FQuat Q(FVector::UpVector, Yw); const FVector A = K.J[0] + Q.RotateVector(K.J[1] - K.J[0]), D = Goal3 - A, F = Q.RotateVector(K.F); if (D.SizeSquared2D() < 900.f) { break; } float E = FMath::Atan2(F.X * D.Y - F.Y * D.X, F.X * D.X + F.Y * D.Y); if (FMath::Abs(E) > 2.2f) { break; } Yw = FMath::Clamp(Yw + E, State == ESpider::Kill && I % 4 == 0 ? -1.15f : FMath::DegreesToRadians(Lim[0][0]), State == ESpider::Kill && I % 4 == 0 ? 1.15f : FMath::DegreesToRadians(Lim[0][1])); } K.Yaw = Yw;
 		const FQuat Qy(FVector::UpVector, K.Yaw); const FVector H1 = K.J[0] + Qy.RotateVector(K.J[1] - K.J[0]), F = Qy.RotateVector(K.F), D = Goal3 - H1; const FVector2D Aim(D | F, D.Z); FVector2D P[6]; static const float Soft[5] = { 1.f, .55f, 1.f, 1.f, .35f };
-		auto Lay = [&]() { float E = 0.f; P[0] = FVector2D::ZeroVector; for (int32 S = 0; S < 5; ++S) { E += K.A[S]; const float X = K.Elev[S] + E; P[S + 1] = P[S] + FVector2D(FMath::Cos(X), FMath::Sin(X)) * K.Len[S]; } }; const bool bBraced = ClimbS > 90.f && FlatA < .5f; const float Fold = bBraced ? 1.3f : FMath::Clamp((235.f - float(Aim.X)) / 70.f, 0.f, 1.f), Ease = 1.f - FMath::Exp((V > 700.f ? -15.f : bBraced ? -9.f : -5.f) * Dt); for (int32 S = 0; S < 5; ++S) { K.A[S] = FMath::Clamp(K.A[S] + (FMath::DegreesToRadians(SpiderRig::Tight[I][S]) * Fold - K.A[S]) * Ease, FMath::DegreesToRadians(Lim[S + 1][0]), FMath::DegreesToRadians(Lim[S + 1][1])); }
+		auto Lay = [&]() { float E = 0.f; P[0] = FVector2D::ZeroVector; for (int32 S = 0; S < 5; ++S) { E += K.A[S]; const float X = K.Elev[S] + E; P[S + 1] = P[S] + FVector2D(FMath::Cos(X), FMath::Sin(X)) * K.Len[S]; } }; const bool bBraced = bSpans && ClimbS > 90.f; const float Fold = bBraced ? 1.3f : FMath::Clamp((235.f - float(Aim.X)) / 70.f, 0.f, 1.f), Ease = 1.f - FMath::Exp((V > 700.f ? -15.f : bBraced ? -9.f : -5.f) * Dt); for (int32 S = 0; S < 5; ++S) { K.A[S] = FMath::Clamp(K.A[S] + (FMath::DegreesToRadians(SpiderRig::Tight[I][S]) * Fold - K.A[S]) * Ease, FMath::DegreesToRadians(Lim[S + 1][0]), FMath::DegreesToRadians(Lim[S + 1][1])); }
 		for (int32 N = 0; N < 40; ++N) { Lay(); if (FVector2D::DistSquared(P[5], Aim) < .04f) { break; } for (int32 S = 4; S >= 0; --S) { const FVector2D A = P[5] - P[S], B = Aim - P[S]; if (A.SizeSquared() < 1.f || B.SizeSquared() < 1.f) { continue; } const float E = FMath::Clamp(float(FMath::Atan2(A.X * B.Y - A.Y * B.X, A | B)) * (N < 25 ? Soft[S] : 1.f), -.5f, .5f); K.A[S] = FMath::Clamp(K.A[S] + E, FMath::DegreesToRadians(Lim[S + 1][0]), FMath::DegreesToRadians(Lim[S + 1][1])); Lay(); } }
 		Lay(); const FVector Ax = FVector::CrossProduct(F, FVector::UpVector); float E = 0.f; Move[I][0] = FTransform(-K.J[0]) * FTransform(Qy, K.J[0]) * Body;
 		for (int32 S = 0; S < 5; ++S) { E += K.A[S]; Move[I][S + 1] = FTransform(-K.J[S + 1]) * FTransform(FQuat(Ax, E) * Qy, H1 + F * P[S].X + FVector::UpVector * P[S].Y) * Body; }
@@ -504,19 +493,25 @@ void AMazeSpider::Solve(float Dt)
 }
 
 // ---------------------------------------------------------------- on every machine
+USoundAttenuation* AMazeSpider::Carry()
+{
+	if (!FarA) { FarA = NewObject<USoundAttenuation>(this); FSoundAttenuationSettings& S = FarA->Attenuation; S.bAttenuate = S.bSpatialize = true; S.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound; S.dBAttenuationAtMax = -34.f; S.AttenuationShapeExtents = FVector(1500.f); S.FalloffDistance = 19000.f; S.bAttenuateWithLPF = true; S.LPFRadiusMin = 3500.f; S.LPFRadiusMax = 20000.f; S.LPFFrequencyAtMax = 1300.f; } return FarA;
+}
+void AMazeSpider::Say(const FString& Name, const FVector& Where, float Vol, float Pitch) { AMazeGameState* G = Maze(); if (USoundBase* S = G ? G->Snd(*Name) : nullptr) { UGameplayStatics::PlaySoundAtLocation(this, S, Where, FMath::Max(.001f, Vol * G->FxVol()), Pitch, 0.f, Carry()); } }
 void AMazeSpider::Noise(float Dt)
 {
 	AMazeGameState* G = Maze(); if (!G) { return; } const APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector Ear(1.e7f); FRotator R; if (PC) { PC->GetPlayerViewPoint(Ear, R); } const AMazeCharacter* C = PC ? Cast<AMazeCharacter>(PC->GetPawn()) : nullptr; const bool bOut = State != ESpider::Away && G->bRunning; const float D = FVector::Dist(Ear, BodyP), V = BodyV.Size();
-	auto Make = [&](TObjectPtr<UAudioComponent>& A, const TCHAR* N, bool b3D) { if (!A) { if (USoundBase* S = G->Snd(N)) { A = b3D ? UGameplayStatics::SpawnSoundAttached(S, GetMesh(), NAME_None, FVector(0.f, 0.f, 110.f), EAttachLocation::KeepRelativeOffset, false, .001f, 1.f, 0.f, G->Atten(1), nullptr, false) : UGameplayStatics::CreateSound2D(this, S, 1.f, 1.f, 0.f, nullptr, false, false); if (A) { A->SetVolumeMultiplier(.001f); A->Play(); } } } };
+	auto Make = [&](TObjectPtr<UAudioComponent>& A, const TCHAR* N, bool b3D) { if (!A) { if (USoundBase* S = G->Snd(N)) { A = b3D ? UGameplayStatics::SpawnSoundAttached(S, GetMesh(), NAME_None, FVector(0.f, 0.f, 110.f), EAttachLocation::KeepRelativeOffset, false, .001f, 1.f, 0.f, Carry(), nullptr, false) : UGameplayStatics::CreateSound2D(this, S, 1.f, 1.f, 0.f, nullptr, false, false); if (A) { A->SetVolumeMultiplier(.001f); A->Play(); } } } };
 	auto Vol = [&](TObjectPtr<UAudioComponent>& A, const TCHAR* N, float X, float Pitch, bool b3D) { if (X > .01f) { Make(A, N, b3D); } if (A) { if (X > .01f && !A->IsPlaying()) { A->Play(); } A->SetVolumeMultiplier(FMath::Max(.001f, X * G->FxVol())); A->SetPitchMultiplier(Pitch); if (X <= .01f && A->IsPlaying()) { A->Stop(); } } };
 	// The whole machine goes quiet when it listens. That is the moment to stop moving.
-	const bool bRage = State == ESpider::Chase || State == ESpider::Hunt || State == ESpider::Screech || State == ESpider::Kill; MotorV = FMath::FInterpTo(MotorV, !bOut || State == ESpider::Listen ? 0.f : ClimbS > 300.f && !bRage ? .1f : bRage ? .25f : State == ESpider::Stalk ? .3f : .6f, Dt, State == ESpider::Listen ? 7.f : 3.f); const bool bCreep = State == ESpider::Kill && Since > HitAt() && Since < LeapAt(); RageV = FMath::FInterpTo(RageV, bOut && bRage ? (bCreep ? .12f : .8f) : 0.f, Dt, bRage ? 6.f : 2.f); Vol(Motor, TEXT("SW_Spi_Motor_Loop"), MotorV, .66f + FMath::Min(V, 500.f) * .0005f, true); Vol(Rage, TEXT("SW_Spi_Rage_Loop"), RageV, .74f + FMath::Min(V, 800.f) * .00025f, true);
+	const bool bRage = State == ESpider::Chase || State == ESpider::Hunt || State == ESpider::Screech || State == ESpider::Kill; MotorV = FMath::FInterpTo(MotorV, !bOut || State == ESpider::Listen ? 0.f : ClimbS > 300.f && !bRage ? .6f : bRage ? .5f : State == ESpider::Stalk ? .3f : .6f, Dt, State == ESpider::Listen ? 7.f : 3.f); const bool bCreep = State == ESpider::Kill && Since > HitAt() && Since < LeapAt(); RageV = FMath::FInterpTo(RageV, bOut && bRage ? (bCreep ? .12f : .8f) : 0.f, Dt, bRage ? 6.f : 2.f); Vol(Motor, TEXT("SW_Spi_Motor_Loop"), MotorV, .66f + FMath::Min(V, 500.f) * .0005f, true); Vol(Rage, TEXT("SW_Spi_Rage_Loop"), RageV, .74f + FMath::Min(V, 800.f) * .00025f, true);
+	HydroV = FMath::FInterpTo(HydroV, !bOut || V < 40.f || State == ESpider::Listen ? 0.f : FMath::GetMappedRangeValueClamped(FVector2f(40.f, 1300.f), FVector2f(.55f, 1.25f), V) * (bCreep ? .6f : 1.f), Dt, 5.f); Vol(Hydro, TEXT("SW_Spi_Hydro_Loop"), HydroV, FMath::GetMappedRangeValueClamped(FVector2f(200.f, 1600.f), FVector2f(.84f, 1.22f), V), true);
 	const bool bIn = bOut && C && !C->bGone, bMine = bIn && Prey == C && (State == ESpider::Chase || State == ESpider::Hunt); DrumV = FMath::FInterpTo(DrumV, bMine ? .6f : 0.f, Dt, bMine ? 5.f : .8f); HeartV = FMath::FInterpTo(HeartV, bMyEyes && Dead && Since > HitAt() ? (Since > StabAt() + .9f ? .25f : 1.f) : bIn && !bMine && State != ESpider::Kill ? FMath::Square(FMath::Clamp(1.f - (D - 600.f) / 2400.f, 0.f, 1.f)) * .9f : 0.f, Dt, 2.f); Vol(Drums, TEXT("SW_Jan_Chase_Loop"), DrumV, .92f, false); Vol(Heart, TEXT("SW_Heart_Loop"), HeartV, 1.f + HeartV * .35f, false); PurrV = FMath::FInterpTo(PurrV, bOut && State != ESpider::Listen && Dead == nullptr ? (State == ESpider::Hunt ? .9f : State == ESpider::Stalk ? .75f : .3f) : bCreep ? 1.f : 0.f, Dt, 2.f); Vol(Purr, TEXT("SW_Spi_Purr_Loop"), PurrV, State == ESpider::Hunt ? 1.15f : 1.f, true); if (!bOut) { return; }
 	// It growls: now and then on its rounds, all the time when it has somebody, low and slow when it is standing over them.
 	if (State != ESpider::Listen && (State != ESpider::Kill || bCreep) && (NextGrowl -= Dt) < 0.f)
 	{
 		const bool bHunt = State == ESpider::Hunt || State == ESpider::Chase; NextGrowl = bHunt ? FMath::FRandRange(2.2f, 4.6f) : bCreep ? FMath::FRandRange(2.2f, 3.f) : State == ESpider::Stalk ? FMath::FRandRange(5.f, 9.f) : FMath::FRandRange(11.f, 24.f); const bool bBig = bHunt && FMath::FRand() < .22f;
-		G->PlayAt(*(bBig ? FString::Printf(TEXT("SW_Spi_Roar_%d"), FMath::RandRange(1, 3)) : FString::Printf(TEXT("SW_Spi_Growl_%d"), FMath::RandRange(1, 7))), bPlaced ? Face() : BodyP, bHunt ? 1.f : bCreep ? .8f : .6f, FMath::FRandRange(.88f, 1.08f) * (bCreep ? .85f : 1.f), 1);
+		Say(bBig ? FString::Printf(TEXT("SW_Spi_Roar_%d"), FMath::RandRange(1, 3)) : FString::Printf(TEXT("SW_Spi_Growl_%d"), FMath::RandRange(1, 7)), bPlaced ? Face() : BodyP, bHunt ? 1.2f : bCreep ? .8f : 1.f, FMath::FRandRange(.88f, 1.08f) * (bCreep ? .85f : 1.f));
 	}
 	if (State != ESpider::Listen && (ClimbS < 300.f || bRage) && (NextHiss -= Dt) < 0.f) { NextHiss = FMath::FRandRange(bRage ? .5f : 1.6f, bRage ? 1.4f : 4.5f); G->PlayAt(*FString::Printf(TEXT("SW_Spi_Hiss_%d"), FMath::RandRange(1, 3)), BodyP, FMath::FRandRange(.35f, .7f), FMath::FRandRange(.85f, 1.2f), 0); }
 	if (((State == ESpider::Roam && ClimbS > 300.f) || (State == ESpider::Stalk && ClimbS < 300.f)) && (NextScrape -= Dt) < 0.f) { NextScrape = FMath::FRandRange(9.f, 20.f); G->PlayAt(*FString::Printf(TEXT("SW_Spi_Scrape_%d"), FMath::RandRange(1, 4)), BodyP, .8f, FMath::FRandRange(.8f, 1.1f), 1); }
@@ -532,7 +527,7 @@ void AMazeSpider::Tick(float Dt)
 	static const bool bPics = FParse::Param(FCommandLine::Get(), TEXT("SpiderPics")) || FParse::Param(FCommandLine::Get(), TEXT("MazeSpider")); if (bPics && State == ESpider::Hunt && Prey)
 	{
 		static ACameraActor* Eye = nullptr; static float Next_ = 1.f; static int32 N = 0; APlayerController* Pc = GetWorld()->GetFirstPlayerController(); if (!Eye) { Eye = GetWorld()->SpawnActor<ACameraActor>(); Eye->GetCameraComponent()->bConstrainAspectRatio = false; Eye->GetCameraComponent()->SetFieldOfView(95.f); } const FVector E = Prey->GetActorLocation() + FVector(0.f, 0.f, 66.f); Eye->SetActorLocationAndRotation(E + (HubW - E).GetSafeNormal2D() * 60.f, (HubW - E).Rotation()); if (Pc && Pc->GetViewTarget() != Eye) { Pc->SetViewTarget(Eye); }
-		if (Since < .1f) { Next_ = 1.f; } HuntFor = 30.f; if (Since > Next_ && N < 24) { Next_ += 1.1f; FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("SelfTest/spider_%d_hunt_%02d.png"), FParse::Param(FCommandLine::Get(), TEXT("MazeSpider")) ? 14 : 13, N), false, false); UE_LOG(LogSpider, Display, TEXT("SPI pic %d act %d wall %d flat %.2f up %.0f dist %.0f speed %.0f they %.0f"), N, Act, bWall, FlatA, ClimbS, FVector::Dist2D(E, GetActorLocation()), GetVelocity().Size2D(), Prey->GetVelocity().Size2D()); ++N; }
+		if (Since < .1f) { Next_ = 1.f; } HuntFor = 30.f; if (Since > Next_ && N < 24) { Next_ += 1.1f; FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("SelfTest/spider_%d_hunt_%02d.png"), FParse::Param(FCommandLine::Get(), TEXT("MazeSpider")) ? 14 : 13, N), false, false); UE_LOG(LogSpider, Display, TEXT("SPI pic %d near %.0f wall %d flat %.2f up %.0f dist %.0f speed %.0f they %.0f"), N, Tail, bWall, FlatA, ClimbS, FVector::Dist2D(E, GetActorLocation()), GetVelocity().Size2D(), Prey->GetVelocity().Size2D()); ++N; }
 	}
 	else if (bPics && Prey && State == ESpider::Chase) { APlayerController* Pc = GetWorld()->GetFirstPlayerController(); if (Pc && Pc->GetPawn() && Pc->GetViewTarget() != Pc->GetPawn()) { Pc->SetViewTarget(Pc->GetPawn()); } }
 #endif
@@ -737,7 +732,7 @@ void UMazeSpiderNest::Test()
 	{
 		static int32 Q = 0; if (Clk < .1f) { S->GetCharacterMovement()->MaxAcceleration = 1500.f; S->SetActorLocationAndRotation(At + Dir * 500.f + FVector(0, 0, 122.f), Dir.Rotation(), false, nullptr, ETeleportType::TeleportPhysics); break; } if (Clk < 1.f) { break; } if (!S->bWall && Q == 0) { S->Stats = AMazeSpider::FStats(); if (S->Climb(1500.f)) { Q = 1; } else if (Clk > 1.9f) { Check(TEXT("climb"), false, TEXT("nowhere to climb")); Q = 9; Nxt(); break; } }
 		S->GetCharacterMovement()->MaxWalkSpeed = 260.f; S->AddMovementInput(Dir, 1.f); const FVector L = S->GetActorLocation(); if (Q < 3) { Look(FVector(L.X, L.Y, 0.f) + Dir * 900.f + Side * 120.f + FVector(0, 0, 170.f), Mid(), 88.f); } else { Look(FVector(L.X, L.Y, Mid().Z) + Dir * 1250.f + FVector(S->WallN) * 180.f + FVector(0, 0, 120.f), Mid(), 80.f); }
-		if (Q == 1 && S->Height() > 620.f) { Q = 2; Shot(TEXT("5_climbing")); } if (Q == 2 && Clk > 7.5f) { Shot(TEXT("6_over_you")); Check(TEXT("climb"), S->bWall && S->Height() > S->High - 60.f && S->Holding() >= 5, FString::Printf(TEXT("%.0f up, %d feet holding, body in walls %.1f%%, legs %.1f%%"), S->Height(), S->Holding(), 100.f * S->Stats.ClipBody / FMath::Max(1, S->Stats.Ticks), 12.5f * S->Stats.ClipLeg / FMath::Max(1, S->Stats.Ticks))); S->Stats = AMazeSpider::FStats(); S->Flatten(); Q = 3; }
+		if (Q == 1 && S->Height() > 620.f) { Q = 2; Shot(TEXT("5_climbing")); } if (Q == 2 && Clk > 7.5f) { Shot(TEXT("6_over_you")); Check(TEXT("climb"), S->bWall && S->Height() > S->High - 60.f && S->Rolled() > .95f, FString::Printf(TEXT("%.0f up, %d feet holding, body in walls %.1f%%, legs %.1f%%"), S->Height(), S->Holding(), 100.f * S->Stats.ClipBody / FMath::Max(1, S->Stats.Ticks), 12.5f * S->Stats.ClipLeg / FMath::Max(1, S->Stats.Ticks))); S->Stats = AMazeSpider::FStats();  Q = 3; }
 		if (Q == 3 && Clk > 10.5f) { Q = 4; Shot(TEXT("6b_on_the_wall")); } if (Q == 4 && Clk > 11.f) { Check(TEXT("along_the_wall"), S->bFlat && S->Rolled() > .95f, FString::Printf(TEXT("rolled %.2f, %.0f up, body in walls %.1f%%, legs %.1f%%"), S->Rolled(), S->Height(), 100.f * S->Stats.ClipBody / FMath::Max(1, S->Stats.Ticks), 12.5f * S->Stats.ClipLeg / FMath::Max(1, S->Stats.Ticks))); Nxt(); }
 	} break;
 	case 7:	// and down again, head first

@@ -1,0 +1,203 @@
+# Kept for reference: written in a cloud workspace, paths need changing to run here. Parts: ear.py (YAMNet judge), pick.py, build2.py, spec.py (which recording is used for what).
+# ======== ear.py
+import numpy as np,csv,subprocess,os
+from ai_edge_litert.interpreter import Interpreter
+D='/home/claude/ear/'; N=[r['display_name'] for r in csv.DictReader(open(D+'yamnet_class_map.csv'))]
+I=Interpreter(D+'yamnet.tflite'); i0=I.get_input_details()[0]
+def dec(p,sr=16000): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',p,'-ac','1','-ar',str(sr),'-f','f32le','-'],capture_output=True).stdout,np.float32)
+def hear(a):
+    a=a/(np.abs(a).max()+1e-9)*.5
+    L=15600; W=[np.pad(a,(1600,max(0,L-len(a)-1600)))[:L]]
+    for s in range(0,max(1,len(a)-L+1),7800): W.append(np.pad(a[s:s+L],(0,max(0,L-len(a[s:s+L])))))
+    R=[]
+    for w in W[:12]:
+        x=w.astype(np.float32); sh=i0['shape']; x=x.reshape(sh) if np.prod(sh)==L else x
+        I.allocate_tensors(); I.set_tensor(i0['index'],x); I.invoke(); o=[I.get_tensor(d['index']) for d in I.get_output_details()]; R.append([y for y in o if y.shape[-1]==521][0].reshape(-1,521).mean(0))
+    return np.max(R,0)
+def top(p,n=5): s=hear(dec(p)); return ' | '.join(f'{N[k]} {s[k]:.2f}' for k in np.argsort(-s)[:n] if s[k]>.03 )
+# ======== pick.py
+import sys,os,re,json,numpy as np,warnings; sys.path.insert(0,'/home/claude/ear'); warnings.filterwarnings('ignore')
+import ear; from scipy.signal import butter,sosfilt,resample_poly
+SR=48000; C=json.load(open('cand.json')); NI={n:i for i,n in enumerate(ear.N)}
+BAD='Fart|Pig|Oink|Speech|Beep, bleep|Telephone|Telephone bell ringing|Telephone dialing, DTMF|Dial tone|Busy signal|Ringtone|Alarm|Music|Synthesizer|Camera|Single-lens reflex camera|Typing|Computer keyboard|Typewriter|Animal|Cat|Dog|Roar|Flute|Bird|Insect|Bee, wasp, etc.|Burping, eructation|Bicycle bell|Boing|Gunshot, gunfire|Cap gun|Frog|Snake|Squeak|Squeal|Cash register|Ding|Heart sounds, heartbeat|Livestock, farm animals, working animals|Chicken, rooster|Hiccup|Sneeze|Gasp|Cough|Grunt|Finger snapping|Vehicle|Explosion|Stomach rumble|Whistle|Dishes, pots, and pans|Coin (dropping)|Glass|Chink, clink|Shatter|Hands|Rattle (instrument)|Scissors|Tick|Keys jangling'.split('|')
+BAD=[b for b in BAD if b in NI]
+import functools
+@functools.lru_cache(None)
+def raw(p):
+    a=ear.dec(p,SR).astype(float); return sosfilt(butter(3,75,'hp',fs=SR,output='sos'),a)
+def events(p,lo,hi,gap=.12):	# separate things happening in one recording
+    a=raw(p); e=np.sqrt(np.convolve(a*a,np.ones(480)/480,'same'))[::240]; pk=e.max(); on=e>pk*.06; E=[]; s=None; q=0
+    for i,o in enumerate(on):
+        if o:
+            if s is None: s=i
+            q=0
+        elif s is not None:
+            q+=1
+            if q*240/SR>gap: E.append((s,i-q)); s=None
+    if s is not None: E.append((s,len(on)-1))
+    R=[]
+    for s,t in E:
+        x=a[max(0,s*240-150):t*240+900]; d=len(x)/SR
+        if np.sqrt((x*x).max())<.25*np.abs(a).max() or d<lo: continue
+        if d>hi: x=x[:int(hi*SR)]
+        R.append((s*240/SR,x))
+    return R
+def fin(x,fade=.05):
+    x=x.copy(); n=min(len(x)//3,int(fade*SR)); x[-n:]*=np.cos(np.linspace(0,np.pi/2,n))**2; x[:36]*=np.linspace(0,1,36); return x/(np.abs(x).max()+1e-9)
+def judge(x,want,ok=()):
+    s=ear.hear(resample_poly(x,1,3)); w=[s[NI[k]] for k in want]; b=[(s[NI[k]],k) for k in BAD if k not in want and k not in ok]; m=max(b); return float(max(w)+.3*sum(w)),m,[(ear.N[k],round(float(s[k]),2)) for k in np.argsort(-s)[:3]]
+def find(name,rx,want,ok=(),lo=.06,hi=.9,top=12,show=True,ex=None):
+    R=[]
+    for p in C:
+        if re.search(rx,p,re.I) and not(ex and re.search(ex,p,re.I)):
+            for k,(t,x) in enumerate(events(p,lo,hi)[:10]):
+                x=fin(x); g,b,l=judge(x,want,ok); R.append((g-1.3*b[0],p,round(t,2),round(len(x)/SR,2),round(g,2),f'{b[1]} {b[0]:.2f}',l,x))
+    R.sort(key=lambda r:-r[0])
+    if show:
+        print('##',name,len(R))
+        for r in R[:top]: print('  ',round(r[0],2),'/'.join(r[1].split('/')[-2:])[-46:],r[2],r[3],r[5],'|',r[6])
+    return R
+T={
+'Pick_Wood':('wood_misc|wood-bowl|wood_hit|impactWood|impactPlank|bookPlace|wood_close|chop_food|porcelain-5',['Knock','Wood','Thunk','Whack, thwack','Tap'],(),.06,.5),
+'Drop_Wood':('wood_fall|wood_slam|wood_hit|wood_misc|impactPlank|wood-bowl-drop|impactWood|wood_close|gavel',['Knock','Wood','Thunk','Thump, thud','Bouncing'],(),.08,.8),
+'Drop_Heavy':('slam|heavy|hit_0|Impact|thud|impactPlate|doorClose|punch',['Thump, thud','Thunk','Knock','Door'],(),.1,.9),
+'Metal':('metal|tools_|hammer|clang|wrench|impactMetal|impactPlate|chain|lever|knife|sword|impactMining',['Clang','Tools','Hammer','Scrape'],('Chink, clink','Ding'),.06,.8),
+'Tin':('pot|tin|can_|metalPot|impactTin|impactPlate|dishes|cookw|pan',['Dishes, pots, and pans','Clang','Thunk'],('Chink, clink','Glass','Ding'),.08,.8),
+'Stone':('stone|rock|gravel|impactMining|ground_slam|impactPlate|hit_0',['Breaking','Crack','Whack, thwack','Thump, thud','Thunk','Scrape'],(),.05,.7),
+'Glass':('glass|bottle|vial|porcelain',['Glass','Chink, clink'],(),.05,.7),
+'Plastic':('plastic|bottle-shake|bottle',['Crumpling, crinkling','Crushing','Crunch'],(),.08,.8),
+'Cloth':('cloth|leather|belt|page|paper|book|velcro|zipper|wing',['Crumpling, crinkling','Rustle','Zipper (clothing)','Whoosh, swoosh, swish','Rub'],(),.08,.9),
+'Leaf':('leaves|rustle|grass|twig|slice|bush|snow|hay',['Rustling leaves','Crumpling, crinkling','Crunch','Rustle','Tearing','Scrape'],(),.08,1.),
+'Pills':('pills|sprinkle|shake|beads|rattle|maraca',['Rattle','Shuffling cards','Rattle (instrument)','Maraca'],('Shuffling cards',),.08,.7),
+'Nails':('coin|nail|metal-small|casing|money|chain|ring|keys',['Coin (dropping)','Chink, clink','Keys jangling','Rattle'],('Glass','Shatter'),.08,.9),
+}
+if __name__=='__main__':
+    for k,(rx,w,ok,lo,hi) in T.items(): find(k,rx,[x for x in w if x in NI],ok,lo,hi)
+# ======== build2.py
+"""Second pass at the item sounds: one clean real recording each wherever there is one, every one checked with YAMNet, which names what it hears."""
+from pick import *
+import wave,sys
+OUT='/home/claude/sfx/out2/'; os.makedirs(OUT,exist_ok=True)
+def path(n):
+    m=[p for p in C if re.search(r'(^|/)'+n+r'\.(wav|ogg|mp3|flac|mp3\.flac)$',p)]
+    if not m: m=[p for p in C if re.search(n,p)]
+    assert m,n; return sorted(m,key=lambda p:(len(p)))[0]
+def E(n,t=None,d=.9,p=1.,hi=0,lo=0,at=0,db=0,fade=.05):
+    a=raw(path(n))
+    if t is None:
+        e=np.sqrt(np.convolve(a*a,np.ones(480)/480,'same')); t=max(0,np.argmax(e>.08*e.max())/SR-.004)
+    x=a[int(t*SR):int((t+d*p)*SR)]; ev=np.sqrt(np.convolve(x*x,np.ones(480)/480,'same')); last=np.where(ev>.02*ev.max())[0][-1]; x=x[:last+600]
+    if p!=1: x=np.interp(np.arange(0,len(x)-1,p),np.arange(len(x)),x)
+    if hi: x=sosfilt(butter(2,hi,'lp',fs=SR,output='sos'),x)
+    if lo: x=sosfilt(butter(2,lo,'hp',fs=SR,output='sos'),x)
+    return np.concatenate([np.zeros(int(at*SR)),fin(x,fade)*10**(db/20)])
+def mix(*v):
+    a=np.zeros(max(map(len,v)))
+    for x in v: a[:len(x)]+=x
+    return a
+exec(open('spec.py').read())
+if __name__=='__main__':
+    old=json.load(open('/home/claude/sfx/counts.json')); only=sys.argv[1:]
+    assert set(old)==set(G),(set(old)^set(G))
+    for k,(db,v) in G.items():
+        assert len(v)==old[k],(k,len(v),old[k])
+        if only and not any(re.match(o,k) for o in only): continue
+        for j,f in enumerate(v,1):
+            a=f(); e=np.sqrt(np.convolve(a*a,np.ones(2400)/2400,'same')).max(); a=a/e*10**((db+4)/20); a*=min(1,.97/np.abs(a).max()) if np.abs(a).max()<1.6 else .97/np.abs(a).max()*1.0
+            a=np.concatenate([a,np.zeros(480)]); w=wave.open(f'{OUT}SW_It_{k}_{j}.wav','wb'); w.setparams((1,2,SR,0,'NONE','')); w.writeframes((a*32767).astype('<i2').tobytes()); w.close()
+            s=ear.hear(resample_poly(a,1,3)); b=max((s[NI[q]],q) for q in BAD); print(f'{k}_{j} {len(a)/SR:.2f}s',' | '.join(f'{ear.N[q]} {s[q]:.2f}' for q in np.argsort(-s)[:4]),'   !!'+b[1] if b[0]>.35 else '')
+# ======== spec.py
+G={
+'Pick_Wood':(-23,[lambda:E('wood-bowl-put-wood-04',.06,.3),lambda:E('wood-bowl-put-wood-09',.03,.2),lambda:E('wood-bowl-put-wood-10',0,.35),lambda:E('wood-bowl-put-wood-03',.03,.25)]),
+'Pick_Heavy':(-20,[lambda:E('wood_misc_08',p=.9),lambda:E('wood_misc_06',p=.9),lambda:E('sfx100v2_wood_hit_02',p=.8)]),
+'Pick_Metal':(-24,[lambda:E('metal_sheet_05'),lambda:E('metal_sheet_03'),lambda:E('100-cc0-sfx/metal_04',d=.35),lambda:E('metal_sheet_05',p=.88)]),
+'Pick_Tin':(-24,[lambda:E('dishes-1',.84,.5),lambda:E('dishes_01',d=.4),lambda:E('dishes-3',d=.4)]),
+'Pick_Stone':(-22,[lambda:E('sfx100v2_stones_02'),lambda:E('bfh1_rock_falling_02'),lambda:E('bfh1_rock_falling_09',d=.3)]),
+'Pick_Glass':(-26,[lambda:E('bfh1_glass_hit_02'),lambda:E('100-cc0-sfx/glass_01'),lambda:E('sfx100v2_glass_02')]),
+'Pick_Plastic':(-24,[lambda:E('bottle-shake-08',.09,.45),lambda:E('Plastic_01',.14,.5),lambda:E('Plastic_10',.09,.5)]),
+'Pick_Wrap':(-25,[lambda:E('Plastic_06',.06,.5),lambda:E('Plastic_12',.04,.5),lambda:E('Plastic_04',.13,.5)]),
+'Pick_Cloth':(-24,[lambda:E('dropLeather',.02,.3),lambda:E('paper-3',.03,.4,hi=3500),lambda:E('wing_flap-1',.06,.35),lambda:E('dropLeather',.02,.3,p=1.15)]),
+'Pick_Leaf':(-24,[lambda:E('rustle11',.04,.55),lambda:E('rustle04',.07,.55),lambda:E('rustle05',.08,.55),lambda:E('rustle07',.03,.6),lambda:E('rustle14',.1,.55)]),
+'Pick_Food':(-25,[lambda:E('dropLeather',.02,.25,p=1.3),lambda:E('rustle18',.12,.3),lambda:E('OGG/bookClose',p=1.15)]),
+'Pick_Pills':(-25,[lambda:E('bottle-coffee-shake-04',.05,.35),lambda:E('bottle-pills-shake-08',.06,.3),lambda:E('bottle-coffee-shake-06',.1,.35)]),
+'Pick_Nails':(-25,[lambda:E('casing-2',0,.45),lambda:E('Key_Lock_Door_41',.13,.45),lambda:E('metal_spring_02')]),
+'Drop_Wood':(-18,[lambda:E('wood_slam_03',p=1.1),lambda:E('sfx100v2_wood_hit_02'),lambda:E('/wood01'),lambda:E('/wood03')]),
+'Drop_Heavy':(-15,[lambda:E('impactPlate_heavy_004',p=.85),lambda:E('impactPlate_heavy_001',p=.85),lambda:E('wood_slam_03',p=.8)]),
+'Drop_Metal':(-19,[lambda:E('metal_sheet_01'),lambda:E('100-cc0-sfx/metal_05',d=.4),lambda:E('metal_sheet_06'),lambda:E('metal_sheet_01',p=.88)]),
+'Drop_Tin':(-20,[lambda:E('dishes_01'),lambda:E('dishes-1',.84,.55,p=.9),lambda:E('dishes-3')]),
+'Drop_Stone':(-17,[lambda:E('bfh1_hit_01'),lambda:E('impactPlate_medium_003'),lambda:E('bfh1_rock_falling_09',p=.9),lambda:E('sfx100v2_stones_02',p=.8)]),
+'Drop_Glass':(-22,[lambda:E('bfh1_glass_hit_01'),lambda:E('bfh1_glass_falling_01'),lambda:E('sfx100v2_glass_03')]),
+'Drop_Plastic':(-21,[lambda:E('Plastic_15',.11,.4),lambda:E('bottle-shake-08',.09,.45,p=.9),lambda:E('Plastic_16',.09,.4)]),
+'Drop_Cloth':(-21,[lambda:E('dropLeather',.02,.3,p=.85),lambda:E('OGG/bookClose',p=.85),lambda:E('rpg-audio/cloth3',hi=4000)]),
+'Drop_Leaf':(-21,[lambda:E('leaves02',hi=8000),lambda:E('leaves01',hi=8000),lambda:E('rustle13',.15,.6),lambda:E('rustle04',.07,.5,p=.9)]),
+'Drop_Food':(-21,[lambda:E('squish-4'),lambda:E('OGG/bookClose'),lambda:E('bfh1_hit_06',p=1.1)]),
+'Drop_Nails':(-22,[lambda:E('Money_29',.03,.35),lambda:E('metal-small3'),lambda:E('casing-1',0,.5)]),
+'Swing_Light':(-22,[lambda:E('hiss-3',0,.35),lambda:E('hiss-2',0,.35),lambda:E('swish_2',p=.7),lambda:E('swish-9',p=.7),lambda:E('swish_4',p=.7)]),
+'Swing_Heavy':(-19,[lambda:E('swish_3',p=.8),lambda:E('swish_2',p=.6),lambda:E('hiss-3',0,.5,p=.75),lambda:E('swish_3',p=.65)]),
+'Draw_Blade':(-25,[lambda:E('OGG/drawKnife2'),lambda:E('metal_sheet_03',p=1.3),lambda:E('OGG/drawKnife3')]),
+'Bow_Draw':(-27,[lambda:E('bfh1_misc_03',p=.8,hi=5000),lambda:E('wood_misc_07',p=1.2)]),
+'Bow_Shoot':(-17,[lambda:E('arrow-1',.49,.45),lambda:E('hammer-1',p=1.3),lambda:E('swish_4')]),
+'Arrow_Hit':(-17,[lambda:E('hammer-1',p=1.15),lambda:E('hammer-2',p=1.1),lambda:E('bfh1_wood_hit_03')]),
+'Hit_Wood':(-14,[lambda:E('wood_chop-1',.02,.3),lambda:E('tree-chop-fall-thud',.05,.25),lambda:E('hammer-1',p=.88),lambda:E('wood_chop-3'),lambda:E('wood_chop-4')]),
+'Knock_Wood':(-14,[lambda:E('hammer-2'),lambda:E('hammer-1'),lambda:E('impactPlate_heavy_002'),lambda:E('wood_slam_03')]),
+'Hit_Stone':(-15,[lambda:E('bfh1_hit_01',p=1.1),lambda:E('impactPlate_medium_003',p=1.1),lambda:E('impactMining_000',d=.3,hi=6000),lambda:E('impactPlate_heavy_002',p=1.15)]),
+'Hit_Dirt':(-17,[lambda:E('mud02'),lambda:E('gravel',.01,.35,hi=4000),lambda:E('sfx100v2_stones_02',hi=3000,p=.85),lambda:E('mud02',p=.85)]),
+'Hit_Leaf':(-20,[lambda:E('twig_snap-2',.03,.45),lambda:E('leaves02',p=1.1,d=.35),lambda:E('rustle11',.04,.4),lambda:E('leaves01',p=1.1,d=.35)]),
+'Hit_Flesh':(-14,[lambda:E('impactPunch_heavy_001'),lambda:E('impactPunch_medium_003'),lambda:E('bfh1_hit_06')]),
+'Hurt':(-15,[lambda:E('impactPunch_heavy_002',p=.9),lambda:E('bfh1_hit_02')]),
+'Break_Wood':(-14,[lambda:E('impactcrunch04',.12,.5),lambda:E('impactcrunch03',.11,.65,hi=6000),lambda:E('bfh1_misc_03',p=.85),lambda:E('twig_snap-2',.03,.6,p=.8)]),
+'Break_Stone':(-14,[lambda:E('bfh1_rock_falling_03',.07,.65),lambda:E('ice-2',.03,.9,hi=7000),lambda:E('bfh1_rock_falling_03',.07,.65,p=.82)]),
+'Tree_Fall':(-14,[lambda:mix(E('bfh1_misc_03',p=.6,db=-4),E('rustle04',.07,1.1,at=.35,db=-5),E('impactPlate_heavy_004',p=.7,at=1.15),E('leaves02',at=1.17,db=-4)),lambda:mix(E('impactcrunch04',.12,.5,p=.8,db=-3),E('rustle11',.04,1.1,at=.3,db=-5),E('impactPlate_heavy_001',p=.65,at=1.1),E('leaves01',at=1.12,db=-4))]),
+'Eat_Crunch':(-21,[lambda:E('eat-3',0,.5),lambda:E('eat-4',.02,.5),lambda:E('eat-5',.08,.5),lambda:E('crunch.6',.17,.45),lambda:E('eat-1',.12,.45),lambda:E('crunch.5',.2,.4)]),
+'Eat_Soft':(-23,[lambda:E('eat-4',.02,.5,hi=3200,p=.95),lambda:E('eat-3',0,.5,hi=3200),lambda:E('eat-3',.35,.5,hi=3000,p=.9),lambda:E('eat-4',.2,.5,hi=2800,p=.88)]),
+'Drink':(-21,[lambda:E('bubbles-2',.05,.5,p=.85),lambda:E('bubbles-1',.01,.5,p=.85),lambda:E('inventory/bubble3',p=.85),lambda:E('loop_bubbles_1',.79,.5,p=.85),lambda:E('bubbles-1',2.57,.5,p=.85)]),
+'Bottle_Open':(-24,[lambda:E('Plastic_16',.09,.3),lambda:E('Plastic_17',.1,.3),lambda:E('Plastic_01',.14,.3,p=1.15)]),
+'Uncork':(-23,[lambda:E('pop-1'),lambda:E('pop-2')]),
+'Bandage':(-23,[lambda:E('paper-3',.03,.7),lambda:E('paper-2',.04,.5),lambda:E('Stationery_32',.53,.5)]),
+'Syringe':(-26,[lambda:E('spray-1',.09,.35),lambda:E('spray-2',.03,.28)]),
+'Pills':(-23,[lambda:E('bottle-coffee-shake-04',.05,.6),lambda:E('bottle-pills-shake-08',.06,.6)]),
+'Medkit':(-22,[lambda:mix(E('unlock-4'),E('Plastic_12',.04,.6,at=.3,db=-3)),lambda:mix(E('unlock-4',p=.92),E('Plastic_19',.1,.6,at=.28,db=-3))]),
+'Hone':(-24,[lambda:E('sawing-1',0,.5,p=1.5),lambda:E('sawing-1',.8,.5,p=1.6)]),
+'Fire_On':(-21,[lambda:E('matchstick-1',.03,.8),lambda:E('matchstick-5',d=.7)]),
+'Fire_Off':(-25,[lambda:E('spray-2',.1,.5),lambda:E('spray-2',.5,.5,p=.9)]),
+'Cook':(-22,[lambda:E('frying_sizzle-1',.1,1.3,fade=.4)]),
+'Water':(-19,[lambda:E('pour-1',.01,.6),lambda:E('splash_11',.01,.9),lambda:E('splash_05',.03,.7)]),
+'Gate_Open':(-20,[lambda:E('sfx100v2_door_03'),lambda:E('sfx100v2_door_03',p=.88)]),
+'Gate_Shut':(-17,[lambda:E('door_close_04',p=.9),lambda:E('door_close_01',p=.9)]),
+'Search':(-21,[lambda:mix(E('wood-bowl-put-wood-07',.05,.5),E('paper-3',.03,.6,at=.35,db=-4)),lambda:mix(E('sfx100v2_door_03',p=1.1),E('Plastic_19',.1,.6,at=.35,db=-5))]),
+'Plant':(-21,[lambda:mix(E('mud02'),E('rustle11',.04,.5,at=.2,db=-4)),lambda:mix(E('gravel',.01,.35,hi=5000),E('rustle04',.07,.5,at=.22,db=-4))]),
+'Craft':(-19,[lambda:mix(E('hammer-2'),E('hammer-1',at=.27),E('hammer-2',at=.54)),lambda:mix(E('hammer-1',p=1.05),E('hammer-2',p=.95,at=.3),E('hammer-1',at=.56))]),
+'Grind':(-22,[lambda:E('pencil-1',0,1.0,p=.75)]),
+'Pack_Open':(-24,[lambda:E('zipper-1',1.07,.52),lambda:E('zipper-1',1.07,.48,p=1.1)]),
+'Pack_Close':(-24,[lambda:E('zipper-1',1.07,.5,p=.9)[::-1].copy(),lambda:E('zipper-1',1.07,.5,p=1.)[::-1].copy()]),
+'Saw':(-20,[lambda:E('sawing-2',.14,.6),lambda:E('sawing-2',1.4,.6),lambda:E('sawing-1',0,.6)]),
+}
+def R(k,*v): G[k]=(G[k][0],list(v))
+def one(k,i,f): G[k][1][i-1]=f
+R('Swing_Light',lambda:E('swish_2',0,.35,.6,2500),lambda:E('swish_3',0,.35,.8),lambda:E('swish-9',0,.35,.5),lambda:E('swish_2',0,.35,.75,2500),lambda:E('swish-4',None,.35,.5,5000))
+R('Swing_Heavy',lambda:E('swish_3',None,.45,.5),lambda:E('swish_2',0,.4,.5,2500),lambda:E('swish_3',None,.4,.58,4000),lambda:E('swish-9',0,.4,.42))
+R('Pick_Pills',lambda:E('bottle-coffee-shake-01',0,.35,.9),lambda:E('sprinkle-1',0,.35),lambda:E('bottle-coffee-shake-04',.25,.35))
+R('Pills',lambda:E('bottle-coffee-shake-01',.25,.55,.9),lambda:E('sprinkle-1',0,.55))
+R('Eat_Soft',lambda:E('eat-3',.6,.45,.8,2200),lambda:E('eat-4',.15,.45,.8,4500),lambda:E('eat-3',.45,.45,.9,3200),lambda:E('eat-4',.15,.45,.92,3600))
+one('Eat_Crunch',3,lambda:E('eat-5',.08,.63)); one('Eat_Crunch',2,lambda:E('eat-4',.15,.5))
+R('Saw',lambda:E('sawing-2',3.3,.6),lambda:E('sawing-1',1.1,.6,.92),lambda:E('sawing-2',.22,.6))
+R('Hone',lambda:E('sawing-1',1.1,.55,1.35),lambda:E('sawing-2',3.3,.55,1.4))
+R('Pick_Leaf',lambda:E('rustle04',.35,.5,1,7000),lambda:E('rustle04',.7,.5,.9),lambda:E('rustle05',.35,.5),lambda:E('rustle04',1.4,.5),lambda:E('leaves-3',.35,.5,.9,7000))
+R('Drop_Leaf',lambda:E('leaves02',hi=4500),lambda:E('leaves01',hi=7000),lambda:E('rustle13',1.05,.5,.9),lambda:E('rustle04',1.75,.5,.9,7000))
+one('Hit_Leaf',2,lambda:E('leaves02',p=.95,d=.4,hi=5000)); one('Hit_Leaf',3,lambda:E('rustle13',1.05,.45))
+R('Drop_Plastic',lambda:E('Plastic_12',None,.35),lambda:E('bottle-shake-10',1.2,.35,.9),lambda:E('Plastic_06',None,.35,1,6000))
+R('Pick_Plastic',lambda:E('Plastic_06',.3,.35,1,6000),lambda:E('Plastic_01',.14,.5),lambda:E('Plastic_10',.09,.5))
+R('Bottle_Open',lambda:E('Plastic_01',None,.3,1,6000),lambda:E('Plastic_17',.1,.3),lambda:E('Plastic_01',.14,.3,1.15))
+R('Hurt',lambda:E('impactPunch_heavy_003',0,.4,.85),lambda:E('bfh1_hit_02'))
+R('Hit_Flesh',lambda:E('impactPunch_heavy_001',None,.4),lambda:E('impactPunch_heavy_003',0,.4),lambda:E('impactPunch_medium_001',0,.4,.9))
+R('Bow_Shoot',lambda:E('arrow-2',.2,.4,.7),lambda:E('arrow-2',.2,.4,.8),lambda:E('arrow-2',2.4,.4,.85,6000))
+one('Pick_Heavy',2,lambda:E('wood-bowl-put-wood-10',0,.4,.75)); one('Pick_Heavy',1,lambda:E('wood-bowl-put-wood-04',.06,.4,.75))
+one('Drop_Cloth',3,lambda:E('dropLeather',.02,.35,.74)); one('Knock_Wood',3,lambda:E('hammer-2',p=.88))
+R('Draw_Blade',lambda:E('OGG/drawKnife2'),lambda:E('OGG/drawKnife2',p=1.12),lambda:E('OGG/drawKnife2',p=.9))
+one('Hit_Dirt',3,lambda:E('mud02',p=.93,hi=3500)); one('Pick_Stone',3,lambda:E('sfx100v2_stones_02',p=1.15))
+R('Craft',lambda:mix(E('hammer-2'),E('hammer-1',at=.27),E('hammer-2',at=.54)),lambda:mix(E('hammer-2',p=.94),E('hammer-2',p=1.03,at=.24),E('wood_slam_03',p=1.1,at=.56)))
+one('Pick_Metal',1,lambda:E('metal_sheet_03',0,.35,.85)); one('Pick_Metal',3,lambda:E('metal_sheet_01',0,.3,1.12,4500))
+R('Break_Wood',lambda:mix(E('hammer-1',p=.85),E('impactcrunch04',.2,.45,at=.01)),lambda:mix(E('wood_slam_03',p=.95),E('impactcrunch03',.15,.6,hi=6000,at=.01,db=-2)),lambda:mix(E('bfh1_misc_03',p=.85),E('hammer-2',p=.8,db=-2),E('/wood01',at=.22,db=-6)),lambda:mix(E('hammer-1',p=.8),E('twig_snap-2',.25,.4,p=.8,at=.02)))
+R('Break_Stone',lambda:mix(E('impactPlate_medium_003',p=.85),E('bfh1_rock_falling_03',.07,.65,at=.03,db=-1)),lambda:mix(E('bfh1_hit_01',p=.9),E('ice-2',.1,.8,hi=7000,at=.03,db=-3)),lambda:mix(E('impactPlate_heavy_001',p=.8),E('bfh1_rock_falling_03',.07,.65,p=.82,at=.03,db=-1)))
+one('Hit_Leaf',1,lambda:E('twig_snap-2',.34,.35)); one('Hit_Leaf',3,lambda:E('leaves01',p=.95,d=.4,hi=6000)); one('Drop_Tin',2,lambda:E('dishes_01',p=.88)); one('Drop_Leaf',3,lambda:E('rustle13',1.1,.5,.9)); one('Drop_Nails',1,lambda:E('metal-small3',p=.9)); one('Pick_Plastic',3,lambda:E('bottle-shake-08',.09,.45)); one('Eat_Crunch',3,lambda:E('eat-5',.25,.45))
+one('Hit_Leaf',1,lambda:E('leaves02',p=1.12,d=.35,hi=5500))

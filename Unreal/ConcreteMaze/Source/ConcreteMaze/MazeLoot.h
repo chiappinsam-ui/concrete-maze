@@ -79,5 +79,5 @@ public:
 	UPROPERTY(config) float Plenty = 1.f;
 	float StunLeft = 0.f, StunRest = 0.f; int32 Placed = 0, Asked = 0;
 private:
-	struct FWant { EMazeItem I; int32 Group; float Out; }; TArray<FWant> Want; TMap<int32, FTransform> Groups; int32 Run = -1; float Half = 0.f; FRandomStream R; void Plan(); bool Spot(float Radius, float High, FVector& At, float& Yaw, bool& bWall); bool Free(const FVector& At, float Radius, float High) const; FVector StartAt = FVector::ZeroVector; TArray<FVector> Taken;
+	struct FWant { EMazeItem I; int32 Group; float Out; }; TArray<FWant> Want; TMap<int32, FTransform> Groups; int32 Run = -1; float Half = 0.f; FRandomStream R; void Plan(); bool Spot(float Radius, float High, FVector& At, float& Yaw, bool& bWall); bool Free(const FVector& At, float Radius, float High) const; FVector StartAt = FVector::ZeroVector; TArray<FVector> Taken, Trees;
 };

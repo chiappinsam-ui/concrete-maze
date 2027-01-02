@@ -10,6 +10,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -104,6 +105,8 @@ void AMazeLoot::Dress()
 	if (bArrow) { for (int32 K = 1; K < 4; ++K) { C[K]->SetStaticMesh(nullptr); } C[0]->SetStaticMesh(MazePart(TEXT("Tools/BowAndArrow_Arrow"))); Colour(C[0]); C[0]->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator(-90.f, 0.f, 0.f)); SetActorTickEnabled(HasAuthority()); return; }
 	UStaticMeshComponent* const Raw[4] = { C[0], C[1], C[2], C[3] }; Wear(Item, bOn, Raw);
 	const bool bStand = Standing(); const float Flat = FMath::Max(FMath::Min(T.Size.X, T.Size.Y) * .5f, 1.f); C[0]->SetRelativeLocationAndRotation(bStand ? FVector::ZeroVector : FVector(-T.Size.Z * .5f, 0.f, Flat), bStand ? FRotator(LeanBack, 0.f, 0.f) : FRotator(-90.f, 0.f, 90.f));
+	// Lying loose in the field: big enough to spot, one end of a stick up out of the grass.
+	if (bWildThing && (Item == I::Stick || Item == I::Rock_Small || Item == I::GrassTuft)) { SetActorScale3D(FVector(Item == I::Stick ? 2.3f : 1.6f)); if (Item == I::Stick) { C[0]->SetRelativeLocationAndRotation(FVector(0.f, 0.f, 9.f), FRotator(13.f, 0.f, 0.f)); } else if (Item == I::Rock_Small) { C[0]->SetRelativeLocation(FVector(0.f, 0.f, 3.f)); } }
 	// Furniture and trunks are solid for people. He climbs over them, and nothing here ever blocks a camera or a way through the maze.
 	const bool bSolid = T.Kind == EMazeKind::Place && T.Long() > 45.f && !bFlying; for (UStaticMeshComponent* M : { C[0].Get(), C[1].Get() }) { M->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); M->SetCollisionResponseToAllChannels(ECR_Ignore); M->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block); }
 	float H = 0.f; const float Cd = Glow(Item, H); const bool bLit = Cd > 0.f && bOn; Light->SetVisibility(bLit); if (bLit) { Light->SetIntensity(Cd); Light->SetRelativeLocation(FVector(0.f, 0.f, H)); Light->SetAttenuationRadius(Item == I::Campfire ? 1900.f : 1400.f); }
@@ -176,7 +179,7 @@ void AMazeLoot::Prompt(const AMazePack* By, FString& Tap, FString& Hold) const
 	else if (Searchable(Item) && !bOn && bWildThing) { Tap = TEXT("Search ") + N; Hold = Take; }
 	else if (Restful(Item)) { Tap = TEXT("Rest"); Hold = Take; }
 	else if (Item == I::Ladder) { Tap = TEXT("Climb"); Hold = Take; }
-	else if (Item == I::MortarAndPestle) { Tap = By->Count(I::MushroomCluster) || By->Count(I::Wildflowers) ? TEXT("Make medicine") : TEXT("-Bring mushrooms or wildflowers"); Hold = Take; }
+	else if (Item == I::MortarAndPestle) { Tap = By->Count(I::MushroomCluster) || By->Count(I::Wildflowers) ? TEXT("Make medicine") : TEXT("-Bring wildflowers"); Hold = Take; }
 	else if (Item == I::PlanterBed || Item == I::SoilRow) { Tap = SeedOf(H) != I::None ? TEXT("Plant ") + Low(H) : TEXT("-Hold something to plant"); Hold = Take; }
 	else if (bBig && Take.IsEmpty()) { Tap = TEXT("-An axe fells it, a shovel digs it up"); }
 	else { Tap = Take; }
@@ -326,20 +329,15 @@ void AMazeHands::Pose(float Dt)
 // ---------------------------------------------------------------- filling the maze
 void UMazeLootMaster::Plan()
 {
-	Want.Reset(); Groups.Reset(); Taken.Reset(); Placed = Asked = 0; if (Plenty <= 0.f) { return; } int32 Grp = 1; auto Many = [this](float N) { return FMath::Max(1, FMath::RoundToInt(N * Plenty)); };
-	auto Set = [&](std::initializer_list<I> L, float Out) { bool bFirst = true; for (const I X : L) { Want.Add({ X, Grp, bFirst ? 0.f : Out }); bFirst = false; } ++Grp; }; auto One = [&](I X, float N) { for (int32 K = 0; K < Many(N); ++K) { Want.Add({ X, 0, 0.f }); } };
-	// Something to start with, not far from where you wake up.
-	Want.Add({ I::Campfire, -1, 0.f }); for (const I X : { I::Crate, I::Stool, I::Waterskin, I::Apple, I::SeedsWheat, I::Stick, I::Stick, I::Stick, I::Rock_Small, I::Rock_Small, I::GrassTuft, I::GrassTuft }) { Want.Add({ X, -1, 190.f }); }
-	for (int32 K = 0; K < Many(4); ++K) { Set({ I::Campfire, I::Bench, I::Stool, I::Crate, I::CookingPot, I::BowlAndSpoon, I::FirewoodSplit, I::FirewoodSplit, I::Potato, I::Beans }, 200.f); }
-	for (int32 K = 0; K < Many(3); ++K) { Set({ I::PlanterBed, I::CarrotPlant, I::CabbagePlant, I::TomatoPlant, I::PotatoPlant, I::Bucket }, 210.f); Set({ I::CornStalk, I::CornStalk, I::WheatPatch, I::PumpkinPlant, I::OnionPlant, I::LettucePlant, I::Scarecrow }, 230.f); Set({ I::StrawberryPlant, I::StrawberryPlant, I::BerryBush, I::Fern, I::ChilliPlant, I::Wildflowers }, 170.f); }
-	Set({ I::WaterPump, I::WaterTrough, I::Bucket }, 170.f); Set({ I::Table, I::Bench, I::Lantern, I::BowlAndSpoon, I::MortarAndPestle }, 160.f); Set({ I::GraveMarker, I::GraveMarker, I::Wildflowers, I::Shovel }, 170.f); Set({ I::TreeStump, I::Axe, I::LogShort, I::LogShort, I::FirewoodPile }, 190.f); Set({ I::PlankStack, I::HandSaw, I::Hammer, I::Nails, I::LogBirch }, 190.f); Set({ I::Stretcher, I::MedicineBottle, I::BandageFolded, I::Splint }, 130.f);
-	One(I::WaterPump, 4); One(I::WaterTrough, 2); One(I::Crate, 7); One(I::Barrel, 9); One(I::Basket, 3); One(I::Backpack, 5); One(I::Wheelbarrow, 2);
-	for (const I X : { I::AppleTree, I::OrangeTree, I::PearTree, I::BananaTree, I::GrapeVineTrellis }) { One(X, 2); } for (const I X : { I::TreeBroadleaf_A, I::TreeBroadleaf_B, I::TreePine, I::TreeDead, I::BeanPoles, I::Hammock, I::LogLong, I::Gate, I::FencePanel, I::Ladder, I::SoilRow, I::Rock_Large }) { One(X, 1); } One(I::Rock_Large, 3); One(I::Bush, 5); One(I::Fern, 6); One(I::GrassTuft, 8); One(I::HangingVine, 3); One(I::Sapling, 2);
-	for (const I X : { I::Water, I::Beans, I::Oats }) { One(X, 5); } for (const I X : { I::Apple, I::Orange, I::Pear, I::BananaHand, I::GrapeBunch, I::CornCob, I::Tomato, I::Carrot, I::Cabbage, I::Potato, I::Pumpkin, I::GrainSack }) { One(X, 1.5f); } One(I::MushroomCluster, 6); One(I::Wildflowers, 3);
-	for (const I X : { I::Axe, I::Hatchet, I::Knife, I::KnifeSheath, I::Machete, I::Hammer, I::Mallet, I::Pickaxe, I::Hoe, I::Shovel, I::Rake, I::Pitchfork, I::Sickle, I::HandSaw, I::Spear, I::BowAndArrow, I::Whetstone }) { One(X, 1); } One(I::Nails, 2); One(I::RopeCoil, 3); One(I::Torch, 4); One(I::Lantern, 3); One(I::Waterskin, 2); One(I::PostSharpened, 3);
-	One(I::Bandage, 5); One(I::BandageFolded, 3); One(I::MedicineBottle, 3); One(I::Syringe, 2); One(I::Splint, 2); One(I::Medkit, 2); One(I::Stick, 8); One(I::StickBundle, 1); One(I::Plank, 3); One(I::PlankWeathered, 3); One(I::FirewoodSplit, 3); One(I::Rock_Small, 9);
-	// Loose stones and sticks to pick up, all over the field and the woods.
-	auto Field = [&](I X, int32 N) { for (int32 K = 0; K < N; ++K) { Want.Add({ X, -2, 0.f }); } }; Field(I::Rock_Small, 45); Field(I::Stick, 60); Field(I::GrassTuft, 45); Field(I::WheatPatch, 16); Field(I::SeedsWheat, 14); for (const I X : { I::SeedsCarrot, I::SeedsCabbage, I::SeedsTomato, I::SeedsPumpkin, I::SeedsCorn }) { Field(X, 6); } Field(I::StickBundle, 4); Field(I::FirewoodSplit, 7); Field(I::MushroomCluster, 8); Field(I::Wildflowers, 8); Field(I::Rock_Large, 4);
+	Want.Reset(); Groups.Reset(); Taken.Reset(); Placed = Asked = 0; if (Plenty <= 0.f) { return; } auto Many = [this](float N) { return FMath::Max(1, FMath::RoundToInt(N * Plenty)); };
+	// Nothing anybody made, and nothing to eat. Only what grows or lies about by itself, and seeds. The rest you make.
+	auto Field = [&](I X, int32 N, int32 Where = -2) { for (int32 K = 0; K < Many(N); ++K) { Want.Add({ X, Where, 0.f }); } };
+	Field(I::Stick, 42, -3); Field(I::Rock_Small, 34, -3); Field(I::GrassTuft, 20, -3); Field(I::SeedsWheat, 4, -3);
+	Field(I::Stick, 130); Field(I::Rock_Small, 130); Field(I::GrassTuft, 130);
+	// The woods are where the wood is.
+	Trees.Reset(); for (TActorIterator<AMazeInstances> It(GetWorld()); It; ++It) { const UInstancedStaticMeshComponent* C = It->Instances; const FString N = C ? GetNameSafe(C->GetStaticMesh()) : FString(); if (!N.Contains(TEXT("Pine")) && !N.Contains(TEXT("Oak")) && !N.Contains(TEXT("Beech"))) { continue; } for (int32 K = 0; K < C->GetInstanceCount(); ++K) { FTransform X; C->GetInstanceTransform(K, X, true); const FVector P = X.GetLocation(); if (FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y)) < 24500.f) { Trees.Add(P); } } }
+	const int32 Wood = Trees.Num() ? -4 : -2; Field(I::Stick, 320, Wood); Field(I::Rock_Small, 190, Wood); Field(I::GrassTuft, 40, Wood); UE_LOG(LogMazeLoot, Display, TEXT("%d trees to lie under"), Trees.Num()); Field(I::SeedsWheat, 24); for (const I X : { I::SeedsCarrot, I::SeedsCabbage, I::SeedsTomato, I::SeedsPumpkin, I::SeedsCorn }) { Field(X, 7); }
+	Field(I::Wildflowers, 16); Field(I::Rock_Large, 6); Field(I::LogLong, 3); Field(I::LogShort, 4); Field(I::TreeDead, 5); Field(I::LogLong, 14, Wood); Field(I::LogShort, 18, Wood); Field(I::TreeDead, 6, Wood);
 	Asked = Want.Num(); Algo::Reverse(Want);
 }
 // The maze itself stays bare. Everything there is to find is out on the starting field.
@@ -372,11 +370,11 @@ void UMazeLootMaster::Tick(float Dt)
 		Run = G->RunId; for (TActorIterator<AMazeLoot> It(W); It; ++It) { It->Destroy(); } Half = 0.f; for (TActorIterator<AMazeExit> E(W); E; ++E) { for (const TArray<FVector>* L : { &E->Route, &E->RouteB }) { for (const FVector& P : *L) { Half = FMath::Max(Half, float(FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y)))); } } } if (Half < 2000.f) { Half = 9000.f; } Half *= .97f;
 		for (TActorIterator<APlayerStart> S(W); S; ++S) { StartAt = FVector(S->GetActorLocation().X, S->GetActorLocation().Y, 0.f); break; } R.Initialize(int32(FPlatformTime::Cycles64() & 0x7fffffff)); Plan();
 	}
-	for (int32 K = 0; K < 6 && Want.Num(); ++K)
+	for (int32 K = 0; K < 10 && Want.Num(); ++K)
 	{
 		const FWant X = Want.Pop(); const FMazeThing& T = MazeThing(X.I); const bool bTree = T.Size.Z > 260.f && T.Kind == EMazeKind::Place && FString(T.Verb) == TEXT("Plant"); const float Rad = bTree ? 70.f : FMath::Max(T.Size.X, T.Size.Y) * .5f, High = bTree ? T.Size.Z : 0.f; FVector At; float Yaw = 0.f; bool bWall = false, bOk = false;
 		if (X.Group == 0) { bOk = Spot(Rad, High, At, Yaw, bWall); }
-		else if (X.Group == -2) { for (int32 J = 0; J < 40 && !bOk; ++J) { At = FVector(R.FRandRange(1000.f - Yard, Yard - 1000.f), R.FRandRange(1000.f - Yard, Yard - 1000.f), 0.f); bOk = Free(At, FMath::Max(Rad, 30.f), High); } Yaw = R.FRandRange(0.f, 360.f); }
+		else if (X.Group < -1) { for (int32 J = 0; J < 40 && !bOk; ++J) { At = X.Group == -3 ? StartAt + FRotator(0.f, R.FRandRange(0.f, 360.f), 0.f).Vector() * R.FRandRange(450.f, 4500.f) : X.Group == -4 ? Trees[R.RandRange(0, Trees.Num() - 1)] * FVector(1.f, 1.f, 0.f) + FRotator(0.f, R.FRandRange(0.f, 360.f), 0.f).Vector() * R.FRandRange(150.f, 560.f) : FVector(R.FRandRange(1000.f - Yard, Yard - 1000.f), R.FRandRange(1000.f - Yard, Yard - 1000.f), 0.f); bOk = Free(At, FMath::Max(Rad, 30.f), High); } Yaw = R.FRandRange(0.f, 360.f); }
 		else
 		{
 			// A camp or a garden: the first thing finds the place, the rest gather round it.

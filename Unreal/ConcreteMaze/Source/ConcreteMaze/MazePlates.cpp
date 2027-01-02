@@ -93,7 +93,7 @@ void AMazePlates::Tick(float Dt)
 			// Near ones turn smoothly. Far ones, mostly out of sight, just catch up now and then.
 			float Dn = D; for (const FVector& W : Who) { Dn = FMath::Min(Dn, float(FVector::Dist2D(W, Mid))); }
 			const float Key = bTurn && Dn < 16000.f ? T : bTurn && Dn < 30000.f ? FMath::FloorToFloat(T * 12.f) / 12.f : T < OpenFor + TurnFor * .5f || T > End + 2.f ? 0.f : E + 1.f;
-			for (int32 K = 0; K < 2; ++K) { const int32 C = (P * 2 + K) * Sectors + S; if (Last[C] == Key) { continue; } Last[C] = Key; X.Reset(); Pose(P * 2 + K, S, Key, X); Cells[C]->BatchUpdateInstancesTransforms(0, X, false, false, true); }
+			for (int32 K = 0; K < 2; ++K) { const int32 C = (P * 2 + K) * Sectors + S; if (Last[C] == Key) { continue; } Last[C] = Key; X.Reset(); Pose(P * 2 + K, S, Key, X); Cells[C]->BatchUpdateInstancesTransforms(0, X, false, false, false); /* never as a teleport: the engine keeps a record of every one for network physics nobody reads, and eats memory until it dies */ }
 			if (bTurn && D < LoudD) { LoudD = D; Loud = Mid; bMoving = true; }
 			if (D < 9000.f) { static TMap<int32, int32> Was; const int32 Id = P * 100 + S, Ph = T < OpenFor ? 0 : T < OpenFor + TurnFor ? 1 : T < E ? 2 : T < End ? 3 : 4; int32& W = Was.FindOrAdd(Id, -1); if (W != Ph) { if (W >= 0 && Ph == 1) { G->PlayAt(TEXT("SW_DoorUnlock"), Mid, .9f, .8f, 1); } else if (W >= 0 && (Ph == 2 || Ph == 3)) { G->PlayAt(TEXT("SW_Platform_Stop"), Mid, 1.f, Ph == 2 ? .7f : .55f, 1); G->Slam(Mid, .8f); } W = Ph; } }
 		}

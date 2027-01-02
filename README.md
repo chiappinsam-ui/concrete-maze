@@ -1,6 +1,6 @@
 # TRIALS
 
-A huge concrete maze that shifts while you're inside it. Find the way out, alone or with friends. You start with nothing: gather, craft, farm, and stay out of reach of whatever is hunting in there.
+A huge concrete maze that shifts while you're inside it. Find the way out, alone or with friends. You start with nothing: gather, craft, farm, build a house, and stay out of reach of whatever is hunting in there.
 
 ## Download
 

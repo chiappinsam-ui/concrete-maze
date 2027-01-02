@@ -1,0 +1,14 @@
+**Build a house**
+- The hammer builds now. Pick a piece with the wheel, turn it with right click, place it with left click.
+- Ten pieces: floor, wall, doorway, window, door, stairs, roof, gable end, low wall and front steps.
+- Everything is made of planks, and you can take it down again and get them back. Hold E with the hammer out.
+- Houses keep things out for a while. Not for ever.
+
+**Also new since 1.3.0**
+- The doors round the starting field shut at dark and open again in the morning.
+- The crafting menu tells you where to find things.
+- Sticks, rocks and grass are easier to spot.
+- New item sounds.
+- Fixed the game using more and more memory the longer it ran.
+
+Everybody in a multiplayer game needs the same version.

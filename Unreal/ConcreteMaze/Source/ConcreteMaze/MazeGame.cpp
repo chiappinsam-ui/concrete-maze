@@ -1,5 +1,6 @@
 #include "MazeGame.h"
 #include "MazeActors.h"
+#include "MazeBuild.h"
 #include "MazeAmbience.h"
 #include "MazeBody.h"
 #include "MazeHut.h"
@@ -117,19 +118,29 @@ void AMazeGameMode::PlaceInLobby(AController* Who)
 }
 void AMazeGameMode::StartRun()
 {
-	StopRun(); AMazeGameState* G = GS(); NextShift = FirstShiftAt; NextAmbient = 14.f; ShiftState = 0.f; G->RunStart = G->Now(); G->RunTime = 0.f; G->Shifts = 0; ++G->RunId; G->bRunning = true; bAnyOut = false;
+	StopRun(); AMazeGameState* G = GS(); NextShift = FirstShiftAt; NextAmbient = 14.f; ShiftState = 0.f; G->RunStart = G->Now(); G->RunTime = 0.f; G->Shifts = 0; ++G->RunId; G->bRunning = true; bAnyOut = bWarned = false; G->bSealed = false;
 	for (APlayerState* P : G->PlayerArray) { if (AMazePlayerState* PS = Cast<AMazePlayerState>(P)) { PS->bOut = PS->bDead = false; PS->OutTime = 0.f; } }
 	// Move everyone away from the exit before they become solid again, or they would escape on the spot.
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It) { if (APlayerController* PC = It->Get()) { PlaceAtStart(PC); if (AMazeCharacter* C = Cast<AMazeCharacter>(PC->GetPawn())) { C->SetGone(false); } } }
-	for (AMazeMover* M : G->Movers) { if (M->Kind == EMazeMoverKind::Door) { M->Go(1.f, DoorOpenDelay + M->Delay); } }
+	for (AMazeMover* M : G->Movers) { if (M->Kind == EMazeMoverKind::Door && !(G->bSealed && M->Yard())) { M->Go(1.f, DoorOpenDelay + M->Delay); } }
 	G->ForceNetUpdate();
 }
 void AMazeGameMode::StopRun() { ShiftState = 0.f; if (AMazeGameState* G = GS()) { G->bRunning = false; if (G->Janitor) { G->Janitor->PutAway(); } for (AMazeMover* M : G->Movers) { M->ResetMover(); } } }
+bool AMazeGameMode::bTestDoors = false;
+bool AMazeGameMode::DoorsNight() const { const AMazeGameState* G = GetGameState<AMazeGameState>(); if (!bDoorsShutAtNight || !G || !G->Sky || (AMazeSky::ForceHour >= 0.f && !bTestDoors)) { return false; } const float H = G->Sky->Hour; return H >= DoorsShut || H < DoorsOpen; }
+/** Dusk shuts everybody in, or out. Nothing that hunts gets through until morning. */
+void AMazeGameMode::NightDoors()
+{
+	AMazeGameState* G = GS(); if (!G->Sky || G->RunTime < 1.f) { return; } const bool bNight = DoorsNight(); const float H = G->Sky->Hour;
+	if (!bNight && !bWarned && bDoorsShutAtNight && H >= DoorsWarn && H < DoorsShut && (AMazeSky::ForceHour < 0.f || bTestDoors)) { bWarned = true; G->DoorsSay(0); }
+	if (bNight == G->bSealed) { return; } G->bSealed = bNight; if (!bNight) { bWarned = false; } G->DoorsSay(bNight ? 1 : 2); UE_LOG(LogMaze, Display, TEXT("field doors %s at %.1f o'clock, t=%.0f"), bNight ? TEXT("shut") : TEXT("open"), H, G->RunTime);
+	for (AMazeMover* M : G->Movers) { if (M && M->Kind == EMazeMoverKind::Door && M->Yard()) { M->Go(bNight ? 0.f : 1.f, .6f); } }
+}
 void AMazeGameMode::ForceShift() { NextShift = GS()->RunTime; }
 void AMazeGameMode::Tick(float Dt)
 {
 	Super::Tick(Dt); AMazeGameState* G = GS(); if (!G || !G->bRunning) { return; }
-	const float RunTime = G->RunTime;
+	const float RunTime = G->RunTime; NightDoors();
 	if (RunTime >= NextShift)
 	{
 		ShiftState = 1.f - ShiftState; NextShift = RunTime + ShiftInterval; NextAmbient = FMath::Max(NextAmbient, RunTime + 20.f); ++G->Shifts; G->OnRep_Shifts(); G->ForceNetUpdate();
@@ -283,7 +294,7 @@ void AMazeCharacter::DoMove(const FVector2D& AxisIn, bool bSprint)
 }
 void AMazeCharacter::OnStartCrouch(float H, float S) { Super::OnStartCrouch(H, S); Eye += S; }
 void AMazeCharacter::OnEndCrouch(float H, float S) { Super::OnEndCrouch(H, S); Eye -= S; }
-bool AMazeCharacter::OnGrass() const { const FVector L = GetActorLocation(); return FMath::Abs(L.X) < 25850.f && FMath::Abs(L.Y) < 25850.f && !(GetMovementBase() && (Cast<AMazeMover>(GetMovementBase()->GetOwner()) || Cast<AMazeHut>(GetMovementBase()->GetOwner()))); }
+bool AMazeCharacter::OnGrass() const { const FVector L = GetActorLocation(); return FMath::Abs(L.X) < 25850.f && FMath::Abs(L.Y) < 25850.f && !(GetMovementBase() && (Cast<AMazeMover>(GetMovementBase()->GetOwner()) || Cast<AMazeHut>(GetMovementBase()->GetOwner()) || Cast<AMazeBuild>(GetMovementBase()->GetOwner()))); }
 void AMazeCharacter::Footstep(float Vol, float Pitch)
 {
 	StepIdx = (StepIdx + FMath::RandRange(1, 5)) % 6;	// never the same step twice running

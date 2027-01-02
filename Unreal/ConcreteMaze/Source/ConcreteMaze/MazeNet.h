@@ -82,7 +82,9 @@ public:
 	UPROPERTY() TObjectPtr<class AMazeHut> Hut;
 	UPROPERTY() TObjectPtr<class AMazeJanitor> Janitor;
 	/** Something else has come into the maze. */
-	UFUNCTION(NetMulticast, Reliable) void JanitorIn();
+	UFUNCTION(NetMulticast, Reliable) void JanitorIn(); UFUNCTION(NetMulticast, Reliable) void DoorsSay(uint8 What);
+	/** On the host: the doors round the field are shut for the night, and this place is behind them. */
+	bool bSealed = false; bool Safe(const FVector& P) const { return bSealed && FMath::Max(FMath::Abs(P.X), FMath::Abs(P.Y)) < 26300.f; }
 	UPROPERTY(Replicated) bool bRunning = false;
 	UPROPERTY(Replicated) int32 RunId = 0;
 	UPROPERTY(Replicated) double RunStart = 0.;

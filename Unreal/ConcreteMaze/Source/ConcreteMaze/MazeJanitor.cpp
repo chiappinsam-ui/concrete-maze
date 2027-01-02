@@ -156,11 +156,11 @@ bool AMazeJanitor::Sees(const AMazeCharacter* C, float& Dist) const
 void AMazeJanitor::Appear()
 {
 	// Comes in far from everyone, where nobody is looking.
-	TArray<AMazeCharacter*> In; for (TActorIterator<AMazeCharacter> It(GetWorld()); It; ++It) { if (!It->bGone && It->GetPlayerState()) { In.Add(*It); } } if (!In.Num()) { return; }
+	TArray<AMazeCharacter*> In; for (TActorIterator<AMazeCharacter> It(GetWorld()); It; ++It) { if (!It->bGone && It->GetPlayerState() && !(Maze() && Maze()->Safe(It->GetActorLocation()))) { In.Add(*It); } } if (!In.Num()) { return; }
 	const FWay W = Flood(CellAt(In[FMath::RandRange(0, In.Num() - 1)]->GetActorLocation()), 13); TArray<int32> Can; int32 Far = -1, FarN = -1;
 	for (int32 C = 0; C < W.Steps.Num(); ++C)
 	{
-		if (W.Steps[C] < 3) { continue; } float D = 1.e9f; bool bSeen = false; for (const AMazeCharacter* A : In) { D = FMath::Min(D, FVector::Dist2D(A->GetActorLocation(), Centre(C))); bSeen |= Clear(A->GetActorLocation(), Centre(C), 5.f); }
+		if (W.Steps[C] < 3 || (Maze() && Maze()->Safe(Centre(C)))) { continue; } float D = 1.e9f; bool bSeen = false; for (const AMazeCharacter* A : In) { D = FMath::Min(D, FVector::Dist2D(A->GetActorLocation(), Centre(C))); bSeen |= Clear(A->GetActorLocation(), Centre(C), 5.f); }
 		if (bSeen || D < 3200.f) { continue; } if (W.Steps[C] >= 6) { Can.Add(C); } if (W.Steps[C] > FarN) { FarN = W.Steps[C]; Far = C; }
 	}
 	const int32 At = Can.Num() ? Can[FMath::RandRange(0, Can.Num() - 1)] : Far; if (At < 0) { return; }	// doors still shut: try again shortly

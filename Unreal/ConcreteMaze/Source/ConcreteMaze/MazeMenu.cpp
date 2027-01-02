@@ -425,7 +425,7 @@ void SMazeHUD::Construct(const FArguments& Args)
 			.Text_Lambda([]() { const UMazeSettings* S = UMazeSettings::Get(); return S && S->bShowFPS ? FText::FromString(FString::Printf(TEXT("%.0f FPS   %.1f MS"), GAverageFPS, GAverageMS)) : FText::GetEmpty(); }) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 220)[ Keys ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 40, 40)[ SNew(STextBlock).Font(Font(EFace::Bold, 22, 10)).ColorAndOpacity(Ink).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .7f))
-			.Text_Lambda([P]() { return P.IsValid() && P->GetNetMode() != NM_Standalone && P->MsgLeft > 0.f ? FText::FromString(P->Msg) : FText::GetEmpty(); }) ]
+			.Text_Lambda([P]() { return P.IsValid() && P->MsgLeft > 0.f ? FText::FromString(P->Msg) : FText::GetEmpty(); }) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 40)[ SNew(STextBlock).Justification(ETextJustify::Center).Font(Font(EFace::Bold, 24, 10)).ColorAndOpacity(Ink).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .7f))
 			.Text_Lambda([P]() { return P.IsValid() && P->bWatching ? FText::FromString(TEXT("Watching ") + P->Watched + TEXT("\nClick for the next player, Esc to go back")) : FText::GetEmpty(); }) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[ SNew(SBorder).BorderImage(&Cap).Padding(FMargin(36, 24)).Visibility_Lambda([P]() { return P.IsValid() && P->Screen == EMazeScreen::None && P->GetNetMode() != NM_Standalone && P->IsInputKeyDown(EKeys::Tab) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[ SMazeMenu::Board(P, 26) ] ]

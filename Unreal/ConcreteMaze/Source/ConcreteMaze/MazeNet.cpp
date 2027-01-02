@@ -112,6 +112,10 @@ AMazeGameState::AMazeGameState() { PrimaryActorTick.bCanEverTick = true; Primary
 void AMazeGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const { Super::GetLifetimeReplicatedProps(OutLifetimeProps); DOREPLIFETIME(AMazeGameState, bRunning); DOREPLIFETIME(AMazeGameState, RunId); DOREPLIFETIME(AMazeGameState, RunStart); DOREPLIFETIME(AMazeGameState, Shifts); }
 void AMazeGameState::OnRep_Shifts() { if (Shifts > 0 && RunTime > 1.f) { Play2D(TEXT("SW_Shift_Warning"), .95f); } }
 void AMazeGameState::Say_Implementation(const FString& Text) { UE_LOG(LogMazeNet, Display, TEXT("say: %s"), *Text); if (AMazePlayerController* PC = Cast<AMazePlayerController>(GetWorld()->GetFirstPlayerController())) { PC->Message(Text, 5.f); } }
+void AMazeGameState::DoorsSay_Implementation(uint8 What)
+{
+	static const TCHAR* T[] = { TEXT("The doors shut at dark"), TEXT("The doors are closing"), TEXT("Morning. The doors are opening") }; if (AMazePlayerController* PC = Cast<AMazePlayerController>(GetWorld()->GetFirstPlayerController())) { PC->Message(T[FMath::Min<int32>(What, 2)], 6.f); } Play2D(TEXT("SW_Shift_Warning"), What == 1 ? .95f : .7f, What == 2 ? 1.12f : .86f);
+}
 void AMazeGameState::JanitorIn_Implementation() { Play2D(TEXT("SW_Jan_Scream"), .16f, .74f); }
 TArray<AMazePlayerState*> AMazeGameState::Ranking() const
 {

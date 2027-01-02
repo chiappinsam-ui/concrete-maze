@@ -5,6 +5,7 @@
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "MazeThings.h"
+#include "MazeBuild.h"
 #include "MazeVitals.generated.h"
 class AMazePlayerController; class AMazeCharacter; class AMazeHands; class AMazeLoot; class UStaticMeshComponent; class SMazeVitals; class SMazePack;
 
@@ -48,7 +49,7 @@ public:
 	static FText Title(const AController* Who); static const TCHAR* Fate(const AController* Who);
 	/** Which slot is in the hand, or -1. */
 	UPROPERTY(Replicated) int8 Held = -1; UPROPERTY(Replicated) uint8 Sharp = 0; UPROPERTY(Replicated) TObjectPtr<AMazeHands> Hands;
-	EMazeItem HeldItem() const { return Has(Held) ? Slots[Held].Item : EMazeItem::None; } int32 Count(EMazeItem I) const; AMazeCharacter* Who() const;
+	EMazeItem HeldItem() const { return Has(Held) ? Slots[Held].Item : EMazeItem::None; } int32 Count(EMazeItem I) const; int32 Have(EMazeItem It) const; void Spend(EMazeItem It, int32 N); AMazeCharacter* Who() const;
 	// Host only.
 	bool Take(EMazeItem I, int32 N); bool TakeHeld(); void Feed(float H, float F, float W); void Fill(); void Cook();
 	UFUNCTION(Client, Reliable) void ClientSay(const FString& T);
@@ -56,6 +57,10 @@ public:
 	UFUNCTION(Server, Reliable) void ServerPlace(FVector_NetQuantize At, float Yaw); UFUNCTION(Server, Reliable) void ServerDrop(); UFUNCTION(Server, Reliable) void ServerLight(); UFUNCTION(Server, Reliable) void ServerMake(uint8 Recipe); UFUNCTION(Server, Reliable) void ServerCraft(uint8 Which); UFUNCTION(Server, Reliable) void ServerSamples(uint8 Page);
 	UFUNCTION(Server, Reliable, WithValidation) void ServerUse(uint8 Slot);
 	UFUNCTION(Server, Reliable, WithValidation) void ServerMove(uint8 From, uint8 To);
+
+	// The hammer. All of it is in MazeBuild.cpp.
+	UFUNCTION(Server, Reliable) void ServerBuild(const FMazeSlot& At); UFUNCTION(Server, Reliable) void ServerUnbuild(AMazeBuild* What); UFUNCTION(Server, Reliable) void ServerDoor(AMazeBuild* What);
+	bool Building() const; int32 Planks() const; bool Afford(uint8 Piece) const; bool bBuild = true; uint8 BuildPick = 0, BuildFlip = 0; FString BuildWhy;
 
 	// What this machine shows.
 	bool Has(int32 I) const { return Slots.IsValidIndex(I) && Slots[I].Many > 0 && Slots[I].Item != EMazeItem::None; }
@@ -66,7 +71,7 @@ public:
 	float Shown[Vitals], Trail[Vitals], Pop[Cells] = {}; float ShowA = 0.f, OpenA = 0.f, NoteLeft = 0.f; FString Note;
 	TSharedPtr<SMazePack> Pack;
 private:
-	friend class UMazeVitalsTest; friend class SMazePack; friend class AMazePlates; friend class UMazeThingsTest; void InHand(AMazePlayerController* P, float Dt, bool bKeys); bool Aim(FVector& From, FVector& Dir) const; void ShowGhost(bool bShow); bool Alive() const;
+	friend class UMazeVitalsTest; friend class SMazePack; friend class AMazePlates; friend class UMazeThingsTest; friend class UMazeBuildTest; bool InBuild(AMazePlayerController* P, float Dt, const FVector& From, const FVector& Dir, AMazeLoot* L); FMazeSlot BuildAt; bool BuildGo = false; float BuildPress = -1.f; TWeakObjectPtr<AMazeBuild> BuildOn; void InHand(AMazePlayerController* P, float Dt, bool bKeys); bool Aim(FVector& From, FVector& Dir) const; void ShowGhost(bool bShow); bool Alive() const;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ghost[4]; EMazeItem GhostOf = EMazeItem::None; float GhostTurn = 0.f, Pressed = -1.f, NextSwing = 0.f, NextShot = 0.f, NextDig = 0.f; bool bGhostOk = false, bEating = false; FVector GhostAt = FVector::ZeroVector, PutAt = FVector::ZeroVector; float PutYaw = 0.f; EMazeItem Going = EMazeItem::None;	// on its way out of the hand
 	 TWeakObjectPtr<AMazeLoot> Sees, On; int32 NextPage = 0;
 	void Rules(float Dt); void Fresh(); void Kit(); void Harm(float Amount, uint8 Why, bool bKills = true); void Local(AMazePlayerController* P, float Dt); void Close(bool bGameKeys); void Say(const FString& T);
@@ -116,11 +121,11 @@ public:
 	virtual FReply OnKeyUp(const FGeometry& Geo, const FKeyEvent& Key) override;
 	/** The board is drawn 1360 by 680 and made smaller if the window is. Slots are measured on the board. */
 	static FGeometry Board(const FGeometry& Geo, float Rise = 0.f); static FVector2D SlotAt(int32 Slot); int32 Under(const FGeometry& Geo, const FPointerEvent& E) const;
-	int32 Sel = 0; void Go(AMazePack* K);
+	int32 Sel = 0, Over = -1; bool bDrag = false; FVector2D Cur = FVector2D::ZeroVector; void Go(AMazePack* K);
 	/** The crafting page, in place of the right half. */
 	bool bCraft = false; int32 Page = 0, Pick = 0, CraftOver = -1; int32 Recipe() const; void Make(AMazePack* K); void Turn(AMazePack* K, int32 To); int32 CraftAt(const FVector2D& M) const;
 private:
-	TWeakObjectPtr<AMazePack> Of; int32 Down = -1, Over = -1; bool bDrag = false; FVector2D From = FVector2D::ZeroVector, Cur = FVector2D::ZeroVector;
+	TWeakObjectPtr<AMazePack> Of; int32 Down = -1; FVector2D From = FVector2D::ZeroVector;
 };
 
 /** -MazeVitals: plays it with real keys and checks the result. -MazeVitalsNet=host / join does it between two copies of the game. */
